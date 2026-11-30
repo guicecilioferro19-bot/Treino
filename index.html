@@ -337,6 +337,13 @@ h3 .ico{width:22px;height:22px}
   .sum .v{font-size:21px}
 }
 
+/* ====== backup ====== */
+.modal{z-index:30}.toast{z-index:31}
+.bkp{position:absolute;top:14px;right:14px;z-index:2;display:flex;align-items:center;gap:6px;border:1px solid rgba(214,169,64,.35);background:rgba(9,9,10,.7);color:var(--gold-hi);border-radius:10px;padding:7px 11px;font-weight:700;font-size:13px;backdrop-filter:blur(6px)}
+.bkp:hover{border-color:var(--accent)}
+.bkp.due::after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--down);box-shadow:0 0 0 2px var(--bg)}
+.bbtn{border:1px solid var(--line);background:var(--input);border-radius:12px;padding:13px;font-weight:700;font-size:15px}
+.bbtn.pri{background:var(--grad);border-color:transparent;color:var(--on-gold)}
 /* ====== celular: layout enxuto ====== */
 .smo,.tog,.mini{display:none}
 @media (max-width:620px){
@@ -390,6 +397,7 @@ h3 .ico{width:22px;height:22px}
 </style>
 <div class="wrap" id="wrap">
   <div class="banner">
+  <button class="bkp" id="bkpBtn" type="button" aria-label="Backup dos dados"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Backup</span></button>
   <header>
     <div><h1>Meu <span>Treino</span></h1><p class="tagline">Acompanhe sua evolução, treino após treino.</p></div>
     <div class="hdr-r">
@@ -488,7 +496,7 @@ const META_REPS=12, PASSO=5, GOLD='#d6a940';
 const KEY='meu-treino-v3';
 function load(){try{const s=localStorage.getItem(KEY);if(s)return JSON.parse(s)}catch(e){}return null}
 let db=null,saveT=0,flushing=false,again=false;const sent={};
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}clearTimeout(saveT);saveT=setTimeout(flush,600)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}if(window.bakDue)bakDue();clearTimeout(saveT);saveT=setTimeout(flush,600)}
 function setSync(cls,t){const el=$('#sync');el.className='sync '+cls;$('#syncT').textContent=t}
 function outgoing(){const o=[['treino/plano',{plan:state.plan}],['treino/metas',{metas:state.metas}]];
   for(const k in state.logs)o.push(['semanas/'+k,{logs:state.logs[k]}]);
@@ -918,7 +926,7 @@ document.querySelectorAll('.dock .tb').forEach(b=>b.classList.toggle('sel',+b.da
 
 // ================= JANELA (modal) =================
 let mHandler=null;
-function closeModal(){$('#modal').hidden=true;mHandler=null}
+function closeModal(){$('#modal').hidden=true;mHandler=null;$('#mOk').hidden=false;$('#mCancel').textContent='Cancelar'}
 function openForm(title,ex,onOk){
   $('#mTitle').textContent=title;
   $('#mBody').innerHTML=`<label>Nome do exercício<input id="fNome" required value="${esc(ex.nome||'')}"></label>
@@ -936,6 +944,48 @@ $('#mForm').addEventListener('submit',e=>{e.preventDefault();const h=mHandler;cl
 $('#mCancel').onclick=closeModal;
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
+
+// ================= BACKUP =================
+const BAK_KEY='mt-ultimo-backup';
+function lastBak(){try{return localStorage.getItem(BAK_KEY)}catch(e){return null}}
+function hasData(){return Object.keys(state.logs||{}).length||Object.keys(state.saude||{}).length}
+window.bakDue=bakDue;function bakDue(){const l=lastBak();$('#bkpBtn').classList.toggle('due',!!hasData()&&(!l||Date.now()-new Date(l)>7*864e5))}
+function fmtBak(iso){const d=new Date(iso);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+function markBak(){try{localStorage.setItem(BAK_KEY,new Date().toISOString())}catch(e){}bakDue()}
+async function exportBak(){
+  const hoje=new Date(),nome=`meu-treino-backup-${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,'0')}-${String(hoje.getDate()).padStart(2,'0')}.json`;
+  const txt=JSON.stringify({app:'meu-treino',versao:1,criado:hoje.toISOString(),dados:state},null,1);
+  const file=new File([txt],nome,{type:'application/json'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'Backup Meu Treino'});markBak();closeModal();toast('Backup salvo ✅')}
+    catch(e){if(e.name!=='AbortError')downloadBak(file)}return}
+  downloadBak(file);
+}
+function downloadBak(file){const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),4000);markBak();closeModal();toast('Backup baixado ✅')}
+function importBak(f){
+  const r=new FileReader();r.onload=()=>{let o;try{o=JSON.parse(r.result)}catch(e){o=null}
+    const d=o&&(o.dados||o);
+    if(!d||!Array.isArray(d.plan)||typeof d.logs!=='object'){closeModal();toast('Esse arquivo não é um backup do Meu Treino');return}
+    const quando=o.criado?' de '+fmtBak(o.criado):'';closeModal();
+    openConfirm('Restaurar backup?','Os dados atuais deste aparelho serão substituídos pelos do backup'+quando+'.','Restaurar',()=>{
+      state={plan:d.plan,logs:d.logs||{},metas:d.metas||{...DEF_METAS},saude:d.saude||{}};ui.open=null;ui.mealOpen=null;
+      save();render();bakDue();toast('Backup restaurado ✅')})};
+  r.readAsText(f);
+}
+function openBackup(){
+  const l=lastBak();$('#mTitle').textContent='Backup dos seus dados';
+  $('#mBody').innerHTML=`<p>Seus treinos ficam salvos só neste aparelho. Salve um backup de vez em quando (no Drive, no WhatsApp ou nos Arquivos) para não perder nada se trocar de celular.</p>
+    <p style="font-size:13px">${l?'Último backup: <b style="color:var(--ink)">'+fmtBak(l)+'</b>':'Você ainda não fez nenhum backup.'}</p>
+    <button type="button" class="bbtn pri" id="bkSave">⬇️ Salvar backup</button>
+    <button type="button" class="bbtn" id="bkLoad">⬆️ Restaurar backup</button>
+    <input type="file" id="bkFile" hidden>`;
+  $('#mOk').hidden=true;$('#mCancel').textContent='Fechar';
+  $('#bkSave').onclick=exportBak;$('#bkLoad').onclick=()=>$('#bkFile').click();
+  $('#bkFile').onchange=e=>{const f=e.target.files[0];if(f)importBak(f)};
+  $('#modal').hidden=false;
+}
+$('#bkpBtn').onclick=openBackup;
 
 // ================= EVENTOS =================
 $('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(b){ui.day=b.dataset.d;ui.progEx=null;render()}};
@@ -995,7 +1045,7 @@ function openInView(){if(!matchMedia('(max-width:620px)').matches)return;
 $('#vProg').addEventListener('change',e=>{if(e.target.id==='exSel'){ui.progEx=e.target.value;render()}});
 $('#vProg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){ui.metric=b.dataset.m;render()}});
 
-connect();
+connect();bakDue();
 (()=>{const map={2:'A',4:'B',5:'C',6:'D'};const t=map[new Date().getDay()];if(t)ui.day=t})();
 render();
 </script>
