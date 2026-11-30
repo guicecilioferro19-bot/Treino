@@ -375,7 +375,17 @@ h3 .ico{width:22px;height:22px}
   .set.ok .check.sm::before{content:none}
   .step button{width:30px;height:38px}
   .ex-actions{gap:4px 12px;margin-top:6px}
+  .meal{grid-template-columns:28px 1fr 1fr 32px;grid-template-areas:"chk mn mn tog" "txt txt txt txt" "p p k k";padding:8px 8px 8px 10px}
+  .meal .tog{grid-area:tog}
+  .meal .mn{cursor:pointer;min-width:0}
   .meal .mn small{display:none}
+  .meal .mn .mini{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meal.open .mn .mini{display:none}
+  .meal:not(.open) .fld{display:none}
+  .meal:not(.open){grid-template-areas:"chk mn mn tog";row-gap:0}
+  .meal.open .tog svg{transform:rotate(180deg)}
+  .meal .p{grid-area:p}.meal .k{grid-area:k}
+  .meals{gap:6px}
 }
 </style>
 <div class="wrap" id="wrap">
@@ -817,8 +827,10 @@ function renderSaude(){
        <div class="tot"><div class="t"><span>Calorias</span><b id="totK">${fmtN(kcal,0)} / ${fmtN(M.kcal,0)} kcal</b></div><div class="track"><div class="fill" id="barK" style="width:${Math.min(100,kcal/M.kcal*100)}%;background:var(--gold)"></div></div></div>
      </div>
      <div class="meals">${REFEICOES.map(r=>{const m=(d.ref&&d.ref[r.id])||{};
-       return `<div class="meal ${m.ok?'ok':''}" data-ref="${r.id}"><button class="check sm" data-s-act="ref" aria-label="Marcar ${r.n}">${CHECK}</button>
-        <div class="mn"><b>${r.n}</b><small>${r.h}</small></div>
+       const mi=[m.txt?esc(m.txt):'',num(m.prot)?fmtN(num(m.prot),0)+' g prot':'',num(m.kcal)?fmtN(num(m.kcal),0)+' kcal':''].filter(Boolean).join(' · ');
+       return `<div class="meal ${m.ok?'ok':''} ${ui.mealOpen===r.id?'open':''}" data-ref="${r.id}"><button class="check sm" data-s-act="ref" aria-label="Marcar ${r.n}">${CHECK}</button>
+        <div class="mn" data-s-act="mtog"><b>${r.n}</b><small>${r.h}</small><small class="mini">${mi||'Toque para anotar'}</small></div>
+        <button class="tog" data-s-act="mtog" aria-label="Abrir ou fechar ${r.n}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="fld txt"><input data-s-f="txt" value="${esc(m.txt)}" placeholder="O que você comeu?" aria-label="O que comeu no ${r.n}"></div>
         <div class="fld p"><input inputmode="numeric" data-s-f="prot" value="${esc(m.prot)}" placeholder="0" aria-label="Proteína"><span>g prot</span></div>
         <div class="fld k"><input inputmode="numeric" data-s-f="kcal" value="${esc(m.kcal)}" placeholder="0" aria-label="Calorias"><span>kcal</span></div></div>`}).join('')}</div>
@@ -852,6 +864,8 @@ $('#secSaude').addEventListener('input',e=>{const f=e.target.dataset.sF;if(!f)re
   save();refreshSaudeLive()});
 $('#secSaude').addEventListener('click',e=>{const b=e.target.closest('[data-s-act]');if(!b)return;const a=b.dataset.sAct;
   if(a==='metas'){openMetas();return}
+  if(a==='mtog'){const id=b.closest('.meal').dataset.ref;ui.mealOpen=ui.mealOpen===id?null:id;render();
+    if(ui.mealOpen)setTimeout(()=>document.querySelector('.meal.open input')?.focus(),50);return}
   const d=dia(ui.date,true);
   if(a==='agua'){const before=num(d.agua)||0;d.agua=Math.max(0,before+ +b.dataset.v);vibrate(20);
     if(before<state.metas.agua&&d.agua>=state.metas.agua){confetti();toast('💧 Meta de água batida! Boa!')}}

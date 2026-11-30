@@ -1,5 +1,5 @@
 // Funciona offline: guarda o app no aparelho e atualiza em segundo plano.
-const CACHE='meu-treino-v2';
+const CACHE='meu-treino-v3';
 const FILES=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/icon-180.png',
   'img/anatomia-a.jpg','img/anatomia-b.jpg','img/anatomia-c.jpg','img/anatomia-d.jpg','img/dia-a.jpg','img/dia-b.jpg','img/dia-d.jpg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));self.skipWaiting()});
