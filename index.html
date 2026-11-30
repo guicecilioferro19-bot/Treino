@@ -336,6 +336,47 @@ h3 .ico{width:22px;height:22px}
   .hero h2{font-size:24px}
   .sum .v{font-size:21px}
 }
+
+/* ====== celular: layout enxuto ====== */
+.smo,.tog,.mini{display:none}
+@media (max-width:620px){
+  .lg{display:none}.smo{display:inline}
+  .tagline,#sync{display:none}
+  .banner header{padding:14px 14px 12px;gap:10px}
+  .banner h1{font-size:34px}
+  .summary{grid-template-columns:repeat(3,1fr);gap:6px}
+  .summary .sum:first-child{grid-column:auto}
+  .sum{padding:8px 10px;gap:0;flex-direction:column;align-items:flex-start;justify-content:center}
+  .sum>svg,.sum .flame,.sum .s{display:none}
+  .sum .k{font-size:11px}.sum .v{font-size:16px}
+  .tabs{gap:6px}.tab{min-height:60px}
+  .hero{min-height:0;padding:12px;flex-wrap:nowrap;align-items:center;gap:12px}
+  .hero .info{flex-basis:auto}
+  .anat{width:78px;height:86px}
+  .hero h2{font-size:22px;margin-bottom:6px}
+  .ex{padding:12px;margin-bottom:8px}
+  .ex-top{gap:10px}
+  .ex-name{cursor:pointer}
+  .ex-name b{font-size:17px}
+  .ex:not(.open)>:not(.ex-top){display:none}
+  .ex:not(.open) .ex-name>small:not(.mini){display:none}
+  .ex:not(.open) .mini{display:block;color:var(--muted)}
+  .tog{display:grid;place-items:center;flex:none;width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--muted);padding:0}
+  .tog svg{transition:transform .2s}
+  .ex.open .tog svg{transform:rotate(180deg)}
+  .badges .badge{font-size:11px;padding:3px 6px}
+  .bulk{flex-wrap:nowrap;margin-top:10px}
+  .bulk .lbl{width:auto;flex:none;margin-right:2px}
+  .bulk button{padding:6px 0}
+  .set{grid-template-columns:28px 1fr 1fr;grid-template-areas:"chk kg reps";gap:6px;padding:4px}
+  .set .meta{display:none}
+  .set .check.sm::before{content:attr(data-n);grid-area:1/1;font-size:12px;font-weight:700;color:var(--muted)}
+  .set .check.sm svg{grid-area:1/1}
+  .set.ok .check.sm::before{content:none}
+  .step button{width:30px;height:38px}
+  .ex-actions{gap:4px 12px;margin-top:6px}
+  .meal .mn small{display:none}
+}
 </style>
 <div class="wrap" id="wrap">
   <div class="banner">
@@ -494,7 +535,7 @@ const DEF_METAS={agua:3000,prot:150,kcal:2500,peso:''};
 if(!state.metas)state.metas={...DEF_METAS};
 if(!state.saude)state.saude={};
 const TODAY=wkey(new Date());
-let ui={sec:'treino',date:TODAY,week:THIS_WEEK,day:'A',view:'treino',progEx:null,metric:'carga',notes:{},flash:null};
+let ui={sec:'treino',date:TODAY,week:THIS_WEEK,day:'A',view:'treino',progEx:null,metric:'carga',notes:{},flash:null,open:null};
 
 // ================= HELPERS =================
 const $=s=>document.querySelector(s);
@@ -603,19 +644,21 @@ function tip(ex){
 }
 function card(ex){
   const e=entry(ui.week,ex.id)||{sets:[]},prev=lastBefore(ui.week,ex.id),done=isDone(ui.week,ex);
-  let h=`<div class="ex ${done?'done':''}" data-ex="${ex.id}">
+  const nOk=e.sets.filter(x=>x&&x.ok).length,pt=prev&&topSet(prev.e);
+  let h=`<div class="ex ${done?'done':''} ${ui.open===ex.id?'open':''}" data-ex="${ex.id}">
     <div class="ex-top"><button class="check big" data-act="all" aria-label="Marcar exercício inteiro">${CHECK}</button>
-      <div class="ex-name"><b>${esc(ex.nome)}</b><small>${ex.series} séries × ${esc(ex.reps)} reps · <button class="link" data-act="edit" style="font-size:12px;padding:0">editar</button></small></div>
-      <div class="badges">${badges(ex)}</div></div>
+      <div class="ex-name" data-act="toggle"><b>${esc(ex.nome)}</b><small>${ex.series} séries × ${esc(ex.reps)} reps<span class="lg"> · <button class="link" data-act="edit" style="font-size:12px;padding:0">editar</button></span></small>
+        <small class="mini">${nOk}/${ex.series} séries${pt?` · última: ${pt.kg} kg × ${pt.reps}`:''}</small></div>
+      <div class="badges">${badges(ex)}</div><button class="tog" data-act="toggle" aria-label="Abrir ou fechar exercício"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
     <div class="tipbox">${tip(ex)}</div>
-    <div class="bulk"><span class="lbl">Carga de todas as séries</span>
+    <div class="bulk"><span class="lbl"><span class="lg">Carga de todas as séries</span><span class="smo">Todas</span></span>
       <button data-act="bulk" data-v="-10">−10</button><button data-act="bulk" data-v="-5">−5</button>
       <button data-act="bulk" data-v="5">+5</button><button data-act="bulk" data-v="10">+10 kg</button></div>
     <div class="sets">`;
   for(let i=0;i<ex.series;i++){
     const s=e.sets[i]||{kg:'',reps:'',ok:false},ps=prev&&prev.e.sets[i];
     h+=`<div class="set ${s.ok?'ok':''}" data-i="${i}">
-      <button class="check sm" data-act="set" aria-label="Marcar série ${i+1}">${CHECK}</button>
+      <button class="check sm" data-act="set" data-n="${i+1}" aria-label="Marcar série ${i+1}">${CHECK}</button>
       <div class="meta"><b>Série ${i+1}</b><span class="prev">${ps?`Anterior: <em>${ps.kg} kg × ${ps.reps}</em>`:'Sem registro anterior'}</span></div>
       <div class="step kg"><button data-act="kg" data-v="-5" aria-label="menos 5 kg">−5</button><input inputmode="decimal" data-f="kg" value="${esc(s.kg)}" placeholder="${ps?ps.kg:'0'}" aria-label="Carga série ${i+1}"><span class="u">kg</span><button data-act="kg" data-v="5" aria-label="mais 5 kg">+5</button></div>
       <div class="step rp"><button data-act="rp" data-v="-1" aria-label="menos 1 repetição">−</button><input inputmode="numeric" data-f="reps" value="${esc(s.reps)}" placeholder="${ps?ps.reps:'0'}" aria-label="Repetições série ${i+1}"><span class="u">reps</span><button data-act="rp" data-v="1" aria-label="mais 1 repetição">+</button></div>
@@ -624,8 +667,9 @@ function card(ex){
   h+=`</div>`;
   if(ui.notes[ex.id]||ex.nota)h+=`<div class="note"><textarea data-f="nota" placeholder="Ex.: banco na posição 4, pegada fechada, senti o ombro…">${esc(ex.nota)}</textarea></div>`;
   h+=`<div class="ex-actions">
-      ${prev?`<button class="link" data-act="copy">↺ Repetir semana anterior</button>`:''}
-      <button class="link" data-act="note">📝 ${ex.nota?'Anotação':'Adicionar anotação'}</button>
+      ${prev?`<button class="link" data-act="copy">↺ Repetir<span class="lg"> semana</span> anterior</button>`:''}
+      <button class="link" data-act="note">📝 ${ex.nota?'Anotação':'<span class="lg">Adicionar </span>anotação'}</button>
+      <button class="link smo" data-act="edit">✏️ Editar</button>
       <button class="link" data-act="hist">📈 Progressão</button>
       <button class="link del" data-act="del">Remover</button></div></div>`;
   return h;
@@ -633,6 +677,7 @@ function card(ex){
 function renderTreino(){
   const d=curDay(),done=d.ex.filter(x=>isDone(ui.week,x)).length;
   const im=DIA_IMG(d.id);
+  if(ui.open===null||(ui.open&&!d.ex.some(x=>x.id===ui.open)))ui.open=(d.ex.find(x=>!isDone(ui.week,x))||{}).id||'';
   let h=`<div class="hero" ${im?`style="--hero-img:url('${im.foto}')"`:''}>${im?`<img class="anat" src="${im.anat}" alt="Músculos trabalhados no ${esc(d.nome)}">`:bodySVG(d.musc||[],'url(#gB)')}<div class="info">
     <div class="tag">Treino ${d.id} · ${d.dia}</div><h2>${esc(d.nome)}</h2>
     <div class="chips">${(d.musc||[]).map(m=>`<span class="chip">${MUSC_NOME[m]||m}</span>`).join('')}</div>
@@ -908,6 +953,7 @@ $('#vTreino').addEventListener('click',e=>{
   const cardEl=b.closest('.ex'),ex=curDay().ex.find(x=>x.id===cardEl.dataset.ex),act=b.dataset.act;
   const wasPR=isPR(ui.week,ex.id),wasDay=dayDone(ui.week,curDay());
   const row=b.closest('.set'),i=row?+row.dataset.i:null;
+  if(act==='toggle'){ui.open=ui.open===ex.id?'':ex.id;render();if(ui.open)openInView();return}
   if(act==='set'){const en=ensure(ui.week,ex),s=en.sets[i];s.ok=!s.ok;
     if(s.ok){fillFromPrev(ex,i);vibrate(30);if($('#tAuto').checked&&!isDone(ui.week,ex))startTimer(timer.dur);afterCheck(ex,wasDay)}}
   if(act==='all'){const done=isDone(ui.week,ex),en=ensure(ui.week,ex);
@@ -925,8 +971,13 @@ $('#vTreino').addEventListener('click',e=>{
   if(act==='hist'){ui.progEx=ex.id;ui.view='prog';render();scrollTo({top:0,behavior:'smooth'});return}
   if(act==='del'){openConfirm('Remover exercício?','"'+ex.nome+'" sai do Treino '+ui.day+'. O histórico de cargas dele fica guardado.','Remover',()=>{const d=curDay();d.ex=d.ex.filter(x=>x.id!==ex.id);save();render()});return}
   if(isPR(ui.week,ex.id)&&!wasPR){ui.flash=ex.id;toast('🏆 Novo recorde em '+ex.nome+': '+topSet(entry(ui.week,ex.id)).kg+' kg!')}
-  save();render();
+  let adv=false;if((act==='set'||act==='all')&&ui.open===ex.id&&isDone(ui.week,ex)){
+    const d=curDay(),k=d.ex.indexOf(ex),nx=d.ex.slice(k+1).concat(d.ex.slice(0,k)).find(x=>!isDone(ui.week,x));
+    if(nx){ui.open=nx.id;adv=true}}
+  save();render();if(adv)openInView();
 });
+function openInView(){if(!matchMedia('(max-width:620px)').matches)return;
+  const el=document.querySelector('.ex.open');if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),60)}
 $('#vProg').addEventListener('change',e=>{if(e.target.id==='exSel'){ui.progEx=e.target.value;render()}});
 $('#vProg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){ui.metric=b.dataset.m;render()}});
 
