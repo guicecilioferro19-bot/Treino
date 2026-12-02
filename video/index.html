@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt-BR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #09090a;
+        --card: #131215;
+        --ink: #f3ede1;
+        --muted: #9a9184;
+        --line: #2b2720;
+        --gold: #d6a940;
+        --gold-hi: #f6d98a;
+        --gold-lo: #8c6519;
+        --font-display: "DejaVu Sans", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1080px; height: 1920px; overflow: hidden;
+        background: var(--ground);
+      }
+      #root {
+        position: relative; width: 100%; height: 100%;
+        font-family: var(--font-display); color: var(--ink);
+      }
+      .clip { position: absolute; inset: 0; }
+      .center {
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center; text-align: center;
+      }
+      .gold {
+        background: linear-gradient(135deg, var(--gold-hi), var(--gold) 45%, var(--gold-lo));
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      .kicker {
+        font-size: 34px; letter-spacing: 0.32em; text-transform: uppercase;
+        color: var(--muted); font-weight: 600;
+      }
+      .rule { width: 160px; height: 4px; background: var(--gold); margin: 40px auto; }
+
+      /* Cena 1 — logo */
+      #logo { width: 340px; height: 340px; border-radius: 72px; box-shadow: 0 30px 90px rgba(214,169,64,.25); }
+      #s1 h1 { font-size: 150px; font-weight: 800; letter-spacing: -0.04em; margin-top: 70px; line-height: 1; }
+
+      /* Cena 2 — fotos */
+      .photo { position: absolute; inset: 0; background-size: cover; background-position: center top; }
+      .photo::after {
+        content: ""; position: absolute; inset: 0;
+        background: linear-gradient(180deg, rgba(9,9,10,0) 40%, rgba(9,9,10,.95) 82%);
+      }
+      #s2 .cap { position: absolute; left: 90px; right: 90px; bottom: 230px; }
+      #s2 h2 { font-size: 112px; font-weight: 800; line-height: 1.02; letter-spacing: -0.03em; margin-top: 28px; }
+
+      /* Cena 3 — recursos */
+      #s3 { padding: 0 90px; justify-content: center; display: flex; flex-direction: column; }
+      #s3 h2 { font-size: 96px; font-weight: 800; letter-spacing: -0.03em; margin: 30px 0 80px; line-height: 1.05; }
+      .feat {
+        display: flex; align-items: center; gap: 44px;
+        background: var(--card); border: 2px solid var(--line); border-radius: 36px;
+        padding: 48px 52px; margin-bottom: 36px;
+      }
+      .num { font-size: 64px; font-weight: 800; width: 90px; }
+      .feat b { display: block; font-size: 52px; font-weight: 700; }
+      .feat span { display: block; font-size: 34px; color: var(--muted); margin-top: 10px; }
+
+      /* Cena 4 — chamada */
+      #s4 h2 { font-size: 120px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.02; }
+      #s4 p { font-size: 44px; color: var(--muted); margin-top: 50px; line-height: 1.4; }
+      #pill {
+        margin-top: 90px; padding: 36px 70px; border-radius: 999px;
+        background: linear-gradient(135deg, var(--gold-hi), var(--gold) 50%, var(--gold-lo));
+        color: var(--ground); font-size: 46px; font-weight: 800;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="12"
+         data-width="1080" data-height="1920">
+
+      <section id="s1" class="clip center" data-start="0" data-duration="3" data-track-index="0">
+        <img id="logo" src="assets/icon.svg" alt="" />
+        <h1 class="gold">Meu Treino</h1>
+        <div class="rule"></div>
+        <div class="kicker">Seu treino no bolso</div>
+      </section>
+
+      <section id="s2" class="clip" data-start="3" data-duration="3.6" data-track-index="0">
+        <div class="photo" id="p1" style="background-image:url(assets/dia-a.jpg)"></div>
+        <div class="photo" id="p2" style="background-image:url(assets/dia-b.jpg)"></div>
+        <div class="photo" id="p3" style="background-image:url(assets/dia-d.jpg)"></div>
+        <div class="cap">
+          <div class="kicker">Dia A · Dia B · Dia D</div>
+          <h2>Cada dia,<br /><span class="gold">um foco.</span></h2>
+        </div>
+      </section>
+
+      <section id="s3" class="clip" data-start="6.6" data-duration="3" data-track-index="0">
+        <div class="kicker">Tudo num só app</div>
+        <h2>Feito pra<br /><span class="gold">evoluir.</span></h2>
+        <div class="feat"><div class="num gold">01</div><div><b>Séries e cargas</b><span>Registre cada treino</span></div></div>
+        <div class="feat"><div class="num gold">02</div><div><b>Alimentação</b><span>Refeições com resumo do dia</span></div></div>
+        <div class="feat"><div class="num gold">03</div><div><b>Offline e backup</b><span>Seus dados, no seu aparelho</span></div></div>
+      </section>
+
+      <section id="s4" class="clip center" data-start="9.6" data-duration="2.4" data-track-index="0">
+        <h2>Bora<br /><span class="gold">treinar?</span></h2>
+        <p>Instale na tela inicial<br />e comece hoje.</p>
+        <div id="pill">Meu Treino</div>
+      </section>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // Cena 1
+      tl.fromTo("#logo", { scale: 0.6, opacity: 0, rotate: -8 }, { scale: 1, opacity: 1, rotate: 0, duration: 0.8, ease: "back.out(1.6)" }, 0.1)
+        .fromTo("#s1 h1", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 0.5)
+        .fromTo("#s1 .rule", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power2.out" }, 0.9)
+        .fromTo("#s1 .kicker", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 1.1)
+        .to("#s1", { opacity: 0, scale: 1.06, duration: 0.35, ease: "power2.in" }, 2.65);
+
+      // Cena 2 — fotos em sequência com zoom lento
+      tl.fromTo("#p1", { opacity: 0, scale: 1.15 }, { opacity: 1, scale: 1.0, duration: 1.4, ease: "power1.out" }, 3.0)
+        .fromTo("#p2", { opacity: 0, scale: 1.15 }, { opacity: 1, scale: 1.0, duration: 1.4, ease: "power1.out" }, 4.1)
+        .fromTo("#p3", { opacity: 0, scale: 1.15 }, { opacity: 1, scale: 1.0, duration: 1.4, ease: "power1.out" }, 5.2)
+        .fromTo("#s2 .kicker", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5 }, 3.3)
+        .fromTo("#s2 h2", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 3.5)
+        .to("#s2", { opacity: 0, duration: 0.3 }, 6.3);
+
+      // Cena 3 — recursos
+      tl.fromTo("#s3 .kicker", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 6.7)
+        .fromTo("#s3 h2", { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 6.8)
+        .fromTo(".feat", { opacity: 0, x: -120 }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out", stagger: 0.25 }, 7.2)
+        .to("#s3", { opacity: 0, duration: 0.3 }, 9.3);
+
+      // Cena 4 — chamada
+      tl.fromTo("#s4 h2", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(1.4)" }, 9.7)
+        .fromTo("#s4 p", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5 }, 10.1)
+        .fromTo("#pill", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 10.4)
+        .to("#pill", { scale: 1.05, duration: 0.4, yoyo: true, repeat: 1, ease: "sine.inOut" }, 11.0);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
