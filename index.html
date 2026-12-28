@@ -337,6 +337,34 @@ h3 .ico{width:22px;height:22px}
   .sum .v{font-size:21px}
 }
 
+/* ====== evolução ====== */
+.secnav{grid-template-columns:repeat(3,1fr)}
+.secnav button{padding:11px 4px;gap:6px}
+.sheet{max-height:calc(100dvh - 40px);overflow:auto}
+.sheet>*,.sheet #mBody>*,.sheet .row>*,.sheet label>input{min-width:0;max-width:100%}.sheet #mBody{grid-template-columns:minmax(0,1fr)}.sheet .row{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet label>input{width:100%}
+#secEvo{--c:#3dff74;--grad:linear-gradient(135deg,#8dffab,#3dff74)}
+.evo-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.evo-top button{border:0;background:none;padding:0;text-align:left;border-radius:8px}.evo-top .r{text-align:right}
+.evo-n{font-family:var(--display);font-weight:800;line-height:1;font-size:44px;display:block}.evo-n.g{font-size:70px;color:var(--c)}
+.evo-s{font-size:13px;color:var(--muted)}.evo-top [aria-pressed=true] .evo-s{color:var(--ink);text-decoration:underline;text-decoration-color:var(--c);text-underline-offset:4px}
+.evo-t{height:10px;border-radius:9px;background:#22352a;margin:12px 0 6px;overflow:hidden}.evo-t i{display:block;height:100%;border-radius:9px;background:var(--c)}
+.evo-e{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.evo-g{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.evo-f{display:grid;grid-template-columns:86px minmax(0,1fr) 86px;border-radius:18px;border:1px solid var(--line);padding:12px 6px;background:radial-gradient(circle at 50% 40%,#1b3324,var(--card2) 70%)}
+.evo-f svg{width:100%;height:auto;max-height:480px;align-self:center}
+.evo-c{display:flex;flex-direction:column;justify-content:space-around;gap:4px}.evo-c.r button{text-align:right}
+.evo-c button{border:1px solid transparent;background:none;border-radius:10px;padding:5px 4px;text-align:left;line-height:1.2;min-height:44px}
+.evo-c button[aria-pressed=true]{border-color:var(--c)}
+.evo-c small{display:block;font-size:12.5px;color:var(--muted)}.evo-c small.u{display:inline}.evo-c b{font:700 23px/1.1 var(--display)}
+#evoSvg{display:block;width:100%;height:230px;touch-action:pan-y}
+.evo-d{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 4px}
+.evo-d button{border:1px solid var(--line);background:var(--input);border-radius:10px;min-height:44px;padding:4px 2px;font-weight:700;font-size:13px}
+.evo-d button.on{background:var(--grad);color:#04140a;border-color:transparent}
+.evo-r{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 0;min-height:52px;text-align:left}
+.evo-r .v{text-align:right;flex:none}.evo-r b{font:700 19px/1.15 var(--display)}.evo-r .up2{color:var(--c);font-size:13px;font-weight:600}
+.evo-b{width:100%;border:0;border-radius:12px;min-height:50px;margin-top:12px;background:var(--grad);color:#04140a;font-weight:800;font-size:15px}
+@media (max-width:760px){.evo-g{grid-template-columns:minmax(0,1fr)}}
+
 /* ====== backup ====== */
 .modal{z-index:30}.toast{z-index:31}
 .bkp{position:absolute;top:14px;right:14px;z-index:2;display:flex;align-items:center;gap:6px;border:1px solid rgba(214,169,64,.35);background:rgba(9,9,10,.7);color:var(--gold-hi);border-radius:10px;padding:7px 11px;font-weight:700;font-size:13px;backdrop-filter:blur(6px)}
@@ -418,7 +446,8 @@ h3 .ico{width:22px;height:22px}
 
   <nav class="secnav" id="secnav">
     <button data-s="treino" class="on"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg>Treinos</button>
-    <button data-s="saude"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 4.8 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6.2 6-11z"/></svg>Corpo e saúde</button>
+    <button data-s="saude"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 4.8 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6.2 6-11z"/></svg><span class="lg">Corpo e saúde</span><span class="smo">Saúde</span></button>
+    <button data-s="evo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></svg>Evolução</button>
   </nav>
 
   <div id="secTreino">
@@ -435,6 +464,7 @@ h3 .ico{width:22px;height:22px}
   </div>
 
   <section id="secSaude" hidden></section>
+  <section id="secEvo" hidden></section>
 </div>
 
 <div class="dock" id="dock">
@@ -553,7 +583,7 @@ const DEF_METAS={agua:3000,prot:150,kcal:2500,peso:''};
 if(!state.metas)state.metas={...DEF_METAS};
 if(!state.saude)state.saude={};
 const TODAY=wkey(new Date());
-let ui={sec:'treino',date:TODAY,week:THIS_WEEK,day:'A',view:'treino',progEx:null,metric:'carga',notes:{},flash:null,open:null};
+let ui={sec:'treino',date:TODAY,week:THIS_WEEK,day:'A',view:'treino',progEx:null,metric:'carga',notes:{},flash:null,open:null,evo:'cintura',evoDay:'A'};
 
 // ================= HELPERS =================
 const $=s=>document.querySelector(s);
@@ -749,10 +779,11 @@ function chart(rows){
 }
 
 function render(){
-  const sa=ui.sec==='saude';
+  const sa=ui.sec==='saude',ev=ui.sec==='evo';
   document.querySelectorAll('#secnav button').forEach(b=>b.classList.toggle('on',b.dataset.s===ui.sec));
-  $('#secTreino').hidden=sa;$('#dock').hidden=sa;$('#secSaude').hidden=!sa;$('#weekNav').hidden=sa;$('#dayNav').hidden=!sa;
+  $('#secTreino').hidden=sa||ev;$('#dock').hidden=sa||ev;$('#secSaude').hidden=!sa;$('#secEvo').hidden=!ev;$('#weekNav').hidden=sa||ev;$('#dayNav').hidden=!sa;
   if(sa){$('#wrap').style.setProperty('--c',SAUDE_COR);document.body.style.setProperty('--c',SAUDE_COR);renderSaude();return}
+  if(ev){$('#wrap').style.setProperty('--c',GOLD);document.body.style.setProperty('--c',GOLD);renderEvo();return}
   renderTabs();renderSummary();
   $('#vTreino').hidden=ui.view!=='treino';$('#vProg').hidden=ui.view!=='prog';
   document.querySelectorAll('.views button').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.view));
@@ -763,7 +794,7 @@ const SAUDE_COR=GOLD;
 const REFEICOES=[{id:'cafe',n:'Café da manhã',h:'manhã'},{id:'lm',n:'Lanche da manhã',h:'meio da manhã'},{id:'alm',n:'Almoço',h:'meio-dia'},
   {id:'lt',n:'Lanche da tarde',h:'tarde'},{id:'jan',n:'Jantar',h:'noite'},{id:'ceia',n:'Ceia',h:'antes de dormir'}];
 const MEDIDAS=[{id:'cintura',n:'Cintura',u:'cm',bomDesce:true},{id:'abdomen',n:'Abdômen',u:'cm',bomDesce:true},{id:'quadril',n:'Quadril',u:'cm'},
-  {id:'peito',n:'Peito',u:'cm'},{id:'braco',n:'Braço',u:'cm'},{id:'coxa',n:'Coxa',u:'cm'},{id:'gordura',n:'% de gordura',u:'%',bomDesce:true}];
+  {id:'peito',n:'Peitoral',u:'cm'},{id:'bracoR',n:'Bíceps relaxado',u:'cm'},{id:'braco',n:'Bíceps contraído',u:'cm'},{id:'antebraco',n:'Antebraço',u:'cm'},{id:'coxa',n:'Coxa',u:'cm'},{id:'panturrilha',n:'Panturrilha',u:'cm'},{id:'gordura',n:'Gordura',u:'%',bomDesce:true}];
 function addDays(k,n){const d=new Date(k+'T00:00:00');d.setDate(d.getDate()+n);return wkey(d)}
 function longDay(k){return new Date(k+'T00:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}).replace(/\./g,'')}
 function dia(k,create){const m=k.slice(0,7);let M=state.saude[m];if(!M){if(!create)return null;M=state.saude[m]={}}
@@ -843,11 +874,7 @@ function renderSaude(){
         <div class="fld p"><input inputmode="numeric" data-s-f="prot" value="${esc(m.prot)}" placeholder="0" aria-label="Proteína"><span>g prot</span></div>
         <div class="fld k"><input inputmode="numeric" data-s-f="kcal" value="${esc(m.kcal)}" placeholder="0" aria-label="Calorias"><span>kcal</span></div></div>`}).join('')}</div>
    </div>
-   <div class="scard wide"><h3>${ico('tape')} Medidas</h3><div class="sub">Meça a cada 2 a 4 semanas, sempre no mesmo horário. A diferença aparece em relação à última medição.</div>
-     <div class="meds">${MEDIDAS.map(md=>{const v=d.med&&d.med[md.id],prev=lastMed(k,md.id);
-       return `<div class="med" data-med="${md.id}"><label for="m-${md.id}">${md.n}</label><div class="fld"><input id="m-${md.id}" inputmode="decimal" data-s-f="med" value="${esc(v)}" placeholder="${prev?fmtN(prev.v):'—'}"><span>${md.u}</span></div>
-        <div class="d">${medDelta(md,v,prev)}</div></div>`}).join('')}</div>
-   </div>
+   <div class="scard wide"><h3>${ico('tape')} Medidas</h3><div class="sub">Medidas, % de gordura e gráficos ficam na aba Evolução.</div><button class="sbtn" data-s-act="evo" style="min-height:44px;padding:9px 16px">Abrir Evolução</button></div>
   </div>`;
   $('#secSaude').innerHTML=h;
 }
@@ -872,6 +899,7 @@ $('#secSaude').addEventListener('input',e=>{const f=e.target.dataset.sF;if(!f)re
   save();refreshSaudeLive()});
 $('#secSaude').addEventListener('click',e=>{const b=e.target.closest('[data-s-act]');if(!b)return;const a=b.dataset.sAct;
   if(a==='metas'){openMetas();return}
+  if(a==='evo'){ui.sec='evo';render();scrollTo({top:0});return}
   if(a==='mtog'){const id=b.closest('.meal').dataset.ref;ui.mealOpen=ui.mealOpen===id?null:id;render();
     if(ui.mealOpen)setTimeout(()=>document.querySelector('.meal.open input')?.focus(),50);return}
   const d=dia(ui.date,true);
@@ -883,13 +911,99 @@ $('#secSaude').addEventListener('click',e=>{const b=e.target.closest('[data-s-ac
   save();render()});
 function openMetas(){const M=state.metas;$('#mTitle').textContent='Metas diárias';
   $('#mBody').innerHTML=`<div class="row"><label>Água (ml)<input id="gA" type="number" min="500" step="250" value="${M.agua}"></label><label>Proteína (g)<input id="gP" type="number" min="0" value="${M.prot}"></label></div>
-   <div class="row"><label>Calorias (kcal)<input id="gK" type="number" min="0" step="50" value="${M.kcal}"></label><label>Peso alvo (kg)<input id="gW" inputmode="decimal" value="${esc(M.peso)}" placeholder="opcional"></label></div>`;
+   <div class="row"><label>Calorias (kcal)<input id="gK" type="number" min="0" step="50" value="${M.kcal}"></label><label>Peso alvo (kg)<input id="gW" inputmode="decimal" value="${esc(M.peso)}" placeholder="opcional"></label></div>
+   <label>Gordura alvo (%)<input id="gG" type="number" inputmode="decimal" step="any" min="3" max="60" value="${esc(M.gordura)}" placeholder="opcional"></label>`;
   const ok=$('#mOk');ok.textContent='Salvar';ok.className='pri';
-  mHandler=()=>{state.metas={agua:Math.max(250,parseInt($('#gA').value)||3000),prot:Math.max(1,parseInt($('#gP').value)||150),kcal:Math.max(1,parseInt($('#gK').value)||2500),peso:num($('#gW').value.replace(',','.'))??''};save();render();toast('Metas atualizadas')};
+  mHandler=()=>{state.metas={agua:Math.max(250,parseInt($('#gA').value)||3000),prot:Math.max(1,parseInt($('#gP').value)||150),kcal:Math.max(1,parseInt($('#gK').value)||2500),peso:num($('#gW').value.replace(',','.'))??'',gordura:num($('#gG').value)??''};save();render();toast('Metas atualizadas')};
   $('#modal').hidden=false}
 $('#secnav').onclick=e=>{const b=e.target.closest('button');if(b){ui.sec=b.dataset.s;render();scrollTo({top:0})}};
 $('#dPrev').onclick=()=>{ui.date=addDays(ui.date,-1);render()};
 $('#dNext').onclick=()=>{ui.date=addDays(ui.date,1);render()};
+
+// ================= EVOLUÇÃO =================
+const EVO_ESQ=['peito','abdomen','cintura','quadril'],EVO_DIR=['bracoR','braco','antebraco','coxa','panturrilha'];
+const EVO_REG={peito:'M506 264L415 270L372 325L374 360L402 392L450 400L498 386L506 372Z',braco:'M366 358L338 376L306 420L299 478L320 498L354 474L376 424L380 375Z',antebraco:'M290 474L322 505L346 492L338 560L252 682L226 668L250 520Z',abdomen:'M512 392L448 402L440 440L446 500L462 596L512 600Z',cintura:'M384 440L436 440L444 500L460 598L396 592L406 545Z',quadril:'M512 592L388 588L352 735Q430 752 512 745Z',coxa:'M340 822L500 838L480 930L456 1002L420 1012L398 958L374 985L344 920Z',panturrilha:'M366 1052L442 1050L456 1130L436 1210L406 1300L360 1300L330 1150Z'};
+EVO_REG.bracoR=EVO_REG.braco;
+const evoInfo=id=>id==='peso'?{n:'Peso',u:'kg'}:MEDIDAS.find(m=>m.id===id);
+const evoU=id=>evoInfo(id).u==='%'?'%':' '+evoInfo(id).u;
+const evoSerie=id=>id==='peso'?pesoHist():allDias().filter(([k,d])=>d.med&&num(d.med[id])!=null).map(([k,d])=>({k,v:+d.med[id]}));
+const evoSg=(v,u)=>Math.abs(v)<1e-9?'igual':(v>0?'+':'−')+fmtN(Math.abs(v))+u;
+const evoDia=k=>short(k).replace(' de ',' ');
+function evoDelta(id){const s=evoSerie(id),u=evoU(id);return s.length>1?evoSg(s[s.length-1].v-s[0].v,u):s.length?'em '+evoDia(s[0].k):'sem medida'}
+function renderEvo(){
+  const g=evoSerie('gordura'),p=evoSerie('peso'),gu=g[g.length-1],pu=p[p.length-1],alvo=num(state.metas.gordura);
+  let pct=0;if(gu&&alvo)pct=gu.v<=alvo?100:g[0].v>alvo?Math.max(0,Math.min(100,(g[0].v-gu.v)/(g[0].v-alvo)*100)):0;
+  const dp=p.length>1?pu.v-p[0].v:0;
+  const tit=dp?`${fmtN(Math.abs(dp))} kg a ${dp<0?'menos':'mais'} desde ${new Date(p[0].k+'T00:00:00').toLocaleDateString('pt-BR',{month:'long'})}`:'Evolução';
+  const bt=id=>{const s=evoSerie(id),l=s[s.length-1];return `<button data-evo="${id}" aria-pressed="${ui.evo===id}"><small>${evoInfo(id).n}</small><b>${l?fmtN(l.v):'–'}</b> <small class="u">${l?'cm':''}</small><small>${evoDelta(id)}</small></button>`};
+  const reg=EVO_REG[ui.evo]||'',dd=state.plan.find(d=>d.id===ui.evoDay)||state.plan[0];
+  const dias=allDias().filter(([k,d])=>d.med&&Object.values(d.med).some(v=>num(v)!=null)).reverse();
+  $('#secEvo').innerHTML=`<div class="shead"><h2>${tit}</h2></div>
+  <div class="scard"><div class="evo-top">
+     <button data-evo="gordura" aria-pressed="${ui.evo==='gordura'}"><span class="evo-n g">${gu?fmtN(gu.v)+'%':'–'}</span><span class="evo-s">Gordura corporal${gu?', '+evoDia(gu.k):''}</span></button>
+     <button class="r" data-evo="peso" aria-pressed="${ui.evo==='peso'}"><span class="evo-n">${pu?fmtN(pu.v)+' kg':'–'}</span><span class="evo-s">Peso${pu?', '+evoDia(pu.k):''}</span></button></div>
+     ${gu&&alvo?`<div class="evo-t"><i style="width:${pct}%"></i></div><div class="evo-e"><span>Início: ${fmtN(g[0].v)}%</span><span>Meta: ${fmtN(alvo)}%</span></div>
+     <div class="evo-s" style="margin-top:6px">${gu.v<=alvo?'Meta alcançada.':'Faltam '+fmtN(gu.v-alvo)+' pontos.'}</div>`:'<div class="evo-s" style="margin-top:8px">Defina a gordura alvo em Saúde, botão Metas.</div>'}
+     <button class="evo-b" data-evo-act="novo">Registrar medidas</button></div>
+  <div class="evo-g"><div class="evo-f"><div class="evo-c">${EVO_ESQ.map(bt).join('')}</div>
+    <svg viewBox="152 8 720 1488" role="img" aria-label="Corpo em 3D com a região escolhida em destaque"><defs><filter id="evS" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter>
+     <mask id="evM" maskUnits="userSpaceOnUse" x="152" y="8" width="720" height="1488"><g fill="#fff" filter="url(#evS)"><path d="${reg}"/><path d="${reg}" transform="matrix(-1 0 0 1 1024 0)"/></g></mask></defs>
+     <image href="img/corpo.webp" x="152" y="8" width="720" height="1488"/><g mask="url(#evM)"><image href="img/corpo-neon.webp" x="152" y="8" width="720" height="1488"/></g></svg>
+    <div class="evo-c r">${EVO_DIR.map(bt).join('')}</div></div>
+   <div class="scard"><h3>${evoInfo(ui.evo).n}</h3><div class="evo-s" id="evoLeit" style="min-height:20px"></div><svg id="evoSvg" role="img" aria-label="Gráfico de ${evoInfo(ui.evo).n}"></svg></div></div>
+  <div class="scard" style="margin-bottom:12px"><h3>${ico('dumb')} Cargas</h3><div class="evo-s">Vêm direto do seu checklist. Toque para ver a progressão completa.</div>
+   <div class="evo-d">${state.plan.map(d=>`<button data-evo-day="${esc(d.id)}" class="${d===dd?'on':''}">${esc(d.nome)}</button>`).join('')}</div>
+   ${dd.ex.map(x=>{const r=Object.keys(state.logs).sort().map(k=>entry(k,x.id)).filter(e=>e&&e.sets.some(s=>s.ok)&&topSet(e)).map(topSet),a=r[0],l=r[r.length-1];
+     const dl=l?l.kg-a.kg:0;
+     return `<button class="evo-r" data-evo-ex="${esc(x.id)}"><span>${esc(x.nome)}</span><span class="v">${l?`<b>${fmtN(l.kg)} kg × ${l.reps}</b><br><span class="${dl>0?'up2':'evo-s'}">${r.length<2?'1º registro':dl?evoSg(dl,' kg')+' desde o início':'mesma carga'}</span>`:'<span class="evo-s">sem carga anotada</span>'}</span></button>`}).join('')}</div>
+  <div class="scard"><h3>${ico('tape')} Histórico de medidas</h3>${dias.map(([k,d])=>`<button class="evo-r" data-evo-edit="${k}"><span><strong>${evoDia(k)} ${k.slice(0,4)}</strong><br><span class="evo-s">${[num(d.peso)!=null?'Peso '+fmtN(d.peso)+' kg':''].concat(MEDIDAS.filter(m=>num(d.med[m.id])!=null).map(m=>m.n+' '+fmtN(d.med[m.id])+evoU(m.id))).filter(Boolean).join(' · ')}</span></span><span class="v evo-s">editar</span></button>`).join('')||'<p class="empty">Sua primeira medição aparece aqui.</p>'}</div>`;
+  evoChart();
+}
+function evoChart(){
+  const svg=$('#evoSvg');if(!svg)return;const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const id=ui.evo,pts=evoSerie(id),u=evoU(id),leit=$('#evoLeit'),meta=num(id==='gordura'?state.metas.gordura:id==='peso'?state.metas.peso:null);
+  if(!pts.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--muted)" font-size="15">Sem registro ainda</text>`;return}
+  const vs=pts.map(p=>p.v).concat(meta||[]);let a=Math.min(...vs),b=Math.max(...vs);const m=(b-a)*.18||Math.max(1,a*.05);a-=m;b+=m;
+  const T=30,B=30,t=pts.map(p=>+new Date(p.k+'T00:00:00')),t0=t[0],t1=t[t.length-1],n=pts.length-1;
+  const X=i=>t1===t0?W/2:12+(t[i]-t0)/(t1-t0)*(W-24),Y=v=>T+(b-v)/(b-a)*(H-T-B),an=i=>n===0?'middle':i?'end':'start';
+  let h=`<line x1="4" x2="${W-4}" y1="${H-B}" y2="${H-B}" stroke="var(--line)"/>`;
+  if(meta)h+=`<line x1="4" x2="${W-4}" y1="${Y(meta)}" y2="${Y(meta)}" stroke="var(--muted)" stroke-dasharray="4 5"/><text x="4" y="${Y(meta)+17}" fill="var(--muted)" font-size="13">meta ${fmtN(meta)}${u}</text>`;
+  h+=`<polyline points="${pts.map((p,i)=>X(i)+','+Y(p.v)).join(' ')}" fill="none" stroke="var(--c)" stroke-width="2" stroke-linejoin="round"/>`;
+  pts.forEach((p,i)=>{const e=i===0||i===n;h+=`<circle cx="${X(i)}" cy="${Y(p.v)}" r="${n>20&&!e?2:5}" fill="var(--c)" stroke="var(--card)" stroke-width="2"/>`;
+    if(e)h+=`<text x="${X(i)}" y="${Y(p.v)+(!i&&n&&pts[1].v>p.v?22:-12)}" text-anchor="${an(i)}" fill="var(--ink)" font-size="15" font-weight="700">${fmtN(p.v)}${u}</text><text x="${X(i)}" y="${H-9}" text-anchor="${an(i)}" fill="var(--muted)" font-size="13">${evoDia(p.k)}</text>`});
+  svg.innerHTML=h+`<line class="cur" y1="${T}" y2="${H-B}" stroke="var(--ink)" opacity="0"/>`;
+  const base=n?evoSg(pts[n].v-pts[0].v,u==='%'?' pontos':u)+' desde '+evoDia(pts[0].k):'Registre de novo para ver a evolução';leit.textContent=base;
+  svg.onpointermove=svg.onpointerdown=e=>{const x=e.clientX-svg.getBoundingClientRect().left;let j=0;pts.forEach((p,i)=>{if(Math.abs(X(i)-x)<Math.abs(X(j)-x))j=i});
+    const c=svg.querySelector('.cur');c.setAttribute('x1',X(j));c.setAttribute('x2',X(j));c.setAttribute('opacity','.5');leit.textContent=evoDia(pts[j].k)+': '+fmtN(pts[j].v)+u};
+  svg.onpointerleave=()=>{svg.querySelector('.cur')?.setAttribute('opacity','0');leit.textContent=base};
+}
+addEventListener('resize',()=>{if(ui.sec==='evo')evoChart()});
+function openMedidas(k){
+  const L=[{id:'peso',n:'Peso',u:'kg'},...MEDIDAS],lim={peso:[30,250],gordura:[3,60]};
+  $('#mTitle').textContent='Registrar medidas';
+  $('#mBody').innerHTML=`<p style="font-size:13px">Preencha só o que você mediu. Deixar em branco apaga o valor desse dia.</p><label>Data<input id="evData" type="date" required max="${wkey(new Date())}" value="${k}"></label>
+   <div class="row">${L.map(m=>`<label>${m.n} (${m.u})<input id="ev-${m.id}" type="number" inputmode="decimal" step="any" min="${(lim[m.id]||[10])[0]}" max="${(lim[m.id]||[0,220])[1]}"></label>`).join('')}</div>`;
+  const enche=()=>{const d=dia($('#evData').value||k)||{};L.forEach(m=>$('#ev-'+m.id).value=num(m.id==='peso'?d.peso:d.med&&d.med[m.id])??'')};
+  enche();$('#evData').onchange=enche;
+  const ok=$('#mOk');ok.textContent='Salvar';ok.className='pri';
+  mHandler=()=>{const dt=$('#evData').value;if(!dt)return;const vals=L.map(m=>[m.id,num($('#ev-'+m.id).value)]);
+    if(!dia(dt)&&vals.every(v=>v[1]==null))return;const d=dia(dt,true);d.med={...d.med};
+    vals.forEach(([id,v])=>{const o=id==='peso'?d:d.med;if(v==null)delete o[id];else o[id]=v});
+    save();render();toast('Medidas salvas')};
+  $('#modal').hidden=false;
+}
+$('#secEvo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset;
+  if(q.evo){ui.evo=q.evo;renderEvo()}
+  else if(q.evoAct)openMedidas(wkey(new Date()));
+  else if(q.evoDay){ui.evoDay=q.evoDay;renderEvo()}
+  else if(q.evoEdit)openMedidas(q.evoEdit);
+  else if(q.evoEx){ui.progEx=q.evoEx;ui.day=(state.plan.find(d=>d.ex.some(x=>x.id===q.evoEx))||curDay()).id;ui.sec='treino';ui.view='prog';render();scrollTo({top:0})}});
+// junta medidas de um arquivo sem substituir nada do que já existe no aparelho
+function juntaMedidas(o){let n=0;for(const k in o.medidas){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const src=o.medidas[k],d=dia(k,true);d.med=d.med||{};
+    if(num(src.peso)!=null&&num(d.peso)==null){d.peso=num(src.peso);n++}
+    MEDIDAS.forEach(m=>{const v=num(src[m.id]);if(v!=null&&num(d.med[m.id])==null){d.med[m.id]=v;n++}})}
+  if(num(o.gorduraAlvo)&&!num(state.metas.gordura))state.metas.gordura=num(o.gorduraAlvo);
+  ui.sec='evo';save();render();toast(n?n+' medidas adicionadas ✅':'Essas medidas já estavam no app')}
 
 // ================= EFEITOS =================
 function confetti(){
@@ -965,6 +1079,7 @@ function downloadBak(file){const u=URL.createObjectURL(file),a=document.createEl
   setTimeout(()=>URL.revokeObjectURL(u),4000);markBak();closeModal();toast('Backup baixado ✅')}
 function importBak(f){
   const r=new FileReader();r.onload=()=>{let o;try{o=JSON.parse(r.result)}catch(e){o=null}
+    if(o&&o.app==='meu-treino'&&o.medidas&&typeof o.medidas==='object'){closeModal();juntaMedidas(o);return}
     const d=o&&(o.dados||o);
     if(!d||!Array.isArray(d.plan)||typeof d.logs!=='object'){closeModal();toast('Esse arquivo não é um backup do Meu Treino');return}
     const quando=o.criado?' de '+fmtBak(o.criado):'';closeModal();
