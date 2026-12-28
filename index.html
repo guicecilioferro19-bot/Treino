@@ -337,20 +337,24 @@ h3 .ico{width:22px;height:22px}
   .sum .v{font-size:21px}
 }
 
+/* ====== padrão visual ====== */
+input[type=checkbox]{accent-color:var(--accent)}
+.anat{filter:hue-rotate(42deg) saturate(.85) brightness(1.35)}
+
 /* ====== evolução ====== */
 .secnav{grid-template-columns:repeat(3,1fr)}
 .secnav button{padding:11px 4px;gap:6px}
 .sheet{max-height:calc(100dvh - 40px);overflow:auto}
 .sheet>*,.sheet #mBody>*,.sheet .row>*,.sheet label>input{min-width:0;max-width:100%}.sheet #mBody{grid-template-columns:minmax(0,1fr)}.sheet .row{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet label>input{width:100%}
-#secEvo{--c:#3dff74;--grad:linear-gradient(135deg,#8dffab,#3dff74)}
+#secEvo{--c:var(--accent)}
 .evo-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 .evo-top button{border:0;background:none;padding:0;text-align:left;border-radius:8px}.evo-top .r{text-align:right}
-.evo-n{font-family:var(--display);font-weight:800;line-height:1;font-size:44px;display:block}.evo-n.g{font-size:70px;color:var(--c)}
+.evo-n{font-family:var(--display);font-weight:800;line-height:1;font-size:44px;display:block}.evo-n.g{font-size:70px;color:var(--gold-hi)}
 .evo-s{font-size:13px;color:var(--muted)}.evo-top [aria-pressed=true] .evo-s{color:var(--ink);text-decoration:underline;text-decoration-color:var(--c);text-underline-offset:4px}
-.evo-t{height:10px;border-radius:9px;background:#22352a;margin:12px 0 6px;overflow:hidden}.evo-t i{display:block;height:100%;border-radius:9px;background:var(--c)}
+.evo-t{height:10px;border-radius:9px;background:var(--line);margin:12px 0 6px;overflow:hidden}.evo-t i{display:block;height:100%;border-radius:9px;background:var(--grad)}
 .evo-e{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
 .evo-g{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
-.evo-f{display:grid;grid-template-columns:86px minmax(0,1fr) 86px;border-radius:18px;border:1px solid var(--line);padding:12px 6px;background:radial-gradient(circle at 50% 40%,#1b3324,var(--card2) 70%)}
+.evo-f{display:grid;grid-template-columns:86px minmax(0,1fr) 86px;border-radius:18px;border:1px solid var(--line);padding:12px 6px;background:radial-gradient(circle at 50% 40%,#2a2213,var(--card2) 70%)}
 .evo-f svg{width:100%;height:auto;max-height:480px;align-self:center}
 .evo-c{display:flex;flex-direction:column;justify-content:space-around;gap:4px}.evo-c.r button{text-align:right}
 .evo-c button{border:1px solid transparent;background:none;border-radius:10px;padding:5px 4px;text-align:left;line-height:1.2;min-height:44px}
@@ -359,10 +363,10 @@ h3 .ico{width:22px;height:22px}
 #evoSvg{display:block;width:100%;height:230px;touch-action:pan-y}
 .evo-d{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 4px}
 .evo-d button{border:1px solid var(--line);background:var(--input);border-radius:10px;min-height:44px;padding:4px 2px;font-weight:700;font-size:13px}
-.evo-d button.on{background:var(--grad);color:#04140a;border-color:transparent}
+.evo-d button.on{background:var(--grad);color:var(--on-gold);border-color:transparent}
 .evo-r{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 0;min-height:52px;text-align:left}
-.evo-r .v{text-align:right;flex:none}.evo-r b{font:700 19px/1.15 var(--display)}.evo-r .up2{color:var(--c);font-size:13px;font-weight:600}
-.evo-b{width:100%;border:0;border-radius:12px;min-height:50px;margin-top:12px;background:var(--grad);color:#04140a;font-weight:800;font-size:15px}
+.evo-r .v{text-align:right;flex:none}.evo-r b{font:700 19px/1.15 var(--display)}.evo-r .up2{color:var(--gold-hi);font-size:13px;font-weight:600}
+.evo-b{width:100%;border:0;border-radius:12px;min-height:50px;margin-top:12px;background:var(--grad);color:var(--on-gold);font-weight:800;font-size:15px}
 @media (max-width:760px){.evo-g{grid-template-columns:minmax(0,1fr)}}
 
 /* ====== backup ====== */
@@ -654,7 +658,7 @@ function renderSummary(){
    <div class="sum"><svg class="ring" width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="22" fill="none" stroke="var(--line)" stroke-width="6"/>
      <defs><linearGradient id="gR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d98a"/><stop offset="1" stop-color="#9a6f1c"/></linearGradient></defs><circle cx="28" cy="28" r="22" fill="none" stroke="url(#gR)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}" transform="rotate(-90 28 28)"/>
      <text x="28" y="33" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)">${feitos}/${n}</text></svg>
-     <div><div class="k">Treinos da semana</div><div class="v">${feitos===n?'Semana completa! 💪':feitos+' de '+n+' feitos'}</div></div></div>
+     <div><div class="k">Treinos da semana</div><div class="v">${feitos===n?'<span class="lg">Semana completa! 💪</span><span class="smo">Completa</span>':feitos+' de '+n+'<span class="lg"> feitos</span>'}</div></div></div>
    <div class="sum">${ico('flame')}<div><div class="k">Sequência</div><div class="v">${streak} ${streak===1?'semana':'semanas'}</div><div class="s" style="color:var(--muted)">completas seguidas</div></div></div>
    <div class="sum">${ico('dumb')}<div><div class="k">Volume da semana</div><div class="v">${Math.round(v).toLocaleString('pt-BR')} kg</div>
      ${pct==null?'':`<div class="s" style="color:${pct>=0?'var(--ok)':'var(--down)'}">${pct>=0?'▲':'▼'} ${Math.abs(pct)}% vs semana passada</div>`}</div></div>`;
@@ -948,7 +952,7 @@ function renderEvo(){
   <div class="evo-g"><div class="evo-f"><div class="evo-c">${EVO_ESQ.map(bt).join('')}</div>
     <svg viewBox="152 8 720 1488" role="img" aria-label="Corpo em 3D com a região escolhida em destaque"><defs><filter id="evS" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter>
      <mask id="evM" maskUnits="userSpaceOnUse" x="152" y="8" width="720" height="1488"><g fill="#fff" filter="url(#evS)"><path d="${reg}"/><path d="${reg}" transform="matrix(-1 0 0 1 1024 0)"/></g></mask></defs>
-     <image href="img/corpo.webp" x="152" y="8" width="720" height="1488"/><g mask="url(#evM)"><image href="img/corpo-neon.webp" x="152" y="8" width="720" height="1488"/></g></svg>
+     <image href="img/corpo-neutro.webp" x="152" y="8" width="720" height="1488"/><g mask="url(#evM)"><image href="img/corpo-ouro.webp" x="152" y="8" width="720" height="1488"/></g></svg>
     <div class="evo-c r">${EVO_DIR.map(bt).join('')}</div></div>
    <div class="scard"><h3>${evoInfo(ui.evo).n}</h3><div class="evo-s" id="evoLeit" style="min-height:20px"></div><svg id="evoSvg" role="img" aria-label="Gráfico de ${evoInfo(ui.evo).n}"></svg></div></div>
   <div class="scard" style="margin-bottom:12px"><h3>${ico('dumb')} Cargas</h3><div class="evo-s">Vêm direto do seu checklist. Toque para ver a progressão completa.</div>
