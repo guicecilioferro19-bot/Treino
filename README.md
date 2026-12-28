@@ -10,4 +10,4 @@ Settings → Pages → Source: "Deploy from a branch" → escolha o branch e a p
 - **Android (Chrome):** menu ⋮ → "Instalar app".
 - **PC (Chrome/Edge):** ícone de instalar na barra de endereço.
 
-Os dados ficam salvos no próprio aparelho.
+Os dados ficam salvos no próprio aparelho. Nada do usuário é gravado neste repositório.
