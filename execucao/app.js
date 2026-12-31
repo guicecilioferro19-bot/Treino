@@ -170,11 +170,11 @@ function telaResultado(a){
   <h2>Repetição por repetição</h2><div class="card"><table><thead><tr><th>Nº</th><th>${desc?'Descida':'Força'}</th><th>Pausa</th><th>${desc?'Subida':'Volta'}</th><th>Amplitude</th></tr></thead><tbody>${r.reps.map(x=>`<tr><td>${+x.n}</td><td>${num(desc?x.exc:x.conc,1)} s</td><td>${num(x.pausa,1)} s</td><td>${num(desc?x.conc:x.exc,1)} s</td><td>${num(x.amp)}°</td></tr>`).join('')}</tbody></table>
   ${Number.isFinite(r.perdaVel)&&r.perdaVel>=10?`<p class="m p">A fase de força ficou ${r.perdaVel}% mais lenta no fim, sinal normal de cansaço.</p>`:''}</div>
   <button class="larga" data-del="${a.id}">Apagar esta avaliação</button>`,'avaliar');
-  const v=$('#vd');if(v){const c=$('#cv'),x=c.getContext('2d'),corpo=sessao.corpo;let vivo=true,tq=null;
+  const v=$('#vd');if(v){const c=$('#cv'),x=c.getContext('2d'),corpo=sessao.corpo;let vivo=true,tq=null,tocou=false;v.addEventListener('play',()=>{tocou=true}); // a capa já traz o esqueleto desenhado
     // No iPhone, currentTime pode ficar parado durante a reprodução: usa a hora do quadro que está mesmo na tela.
     const temQuadro='requestVideoFrameCallback' in v,quadro=(_,m)=>{tq=m.mediaTime;if(v.isConnected)v.requestVideoFrameCallback(quadro)};if(temQuadro)v.requestVideoFrameCallback(quadro);
     const pinta=()=>{if(!v.isConnected){vivo=false;return}const w=v.clientWidth,h=v.clientHeight,d=devicePixelRatio||1;if(c.width!==w*d||c.height!==h*d){c.width=w*d;c.height=h*d}
-      const e=Math.min(w/corpo.w,h/corpo.h)*d;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.translate((c.width-corpo.w*e)/2,(c.height-corpo.h*e)/2);k0=e;const agora=temQuadro?tq:v.currentTime;if(agora!==null&&(temQuadro||v.played.length))desenhar(x,quadroEm(corpo,agora),d*.8,r.lado);if(vivo)requestAnimationFrame(pinta)};pinta()}
+      const e=Math.min(w/corpo.w,h/corpo.h)*d;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.translate((c.width-corpo.w*e)/2,(c.height-corpo.h*e)/2);k0=e;const agora=temQuadro?tq:v.currentTime;if(tocou&&agora!==null)desenhar(x,quadroEm(corpo,agora),d*.8,r.lado);if(vivo)requestAnimationFrame(pinta)};pinta()}
 }
 
 // ---- relatório semanal ----
