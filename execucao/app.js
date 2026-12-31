@@ -1,5 +1,5 @@
 import {analisar,ordemCorrecao,calcularNota,julgar,VERSAO_NOTA,P} from './motor.js';
-import {EXERCICIOS,FONTES,porId,ordem,FASES,APERTE,CENAS} from './exercicios.js';
+import {EXERCICIOS,FONTES,porId,ordem,FASES,APERTE,CENAS,TREINOS} from './exercicios.js';
 import {gerarXlsx,S} from './planilha.js';
 const $=s=>document.querySelector(s),tela=$('#tela');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -110,6 +110,8 @@ const salvarBackup=async l=>{if(await entregar(new File([JSON.stringify({app:'ex
 const avaliadoEm=a=>a.quando>=inicioSemana(Date.now())?'Avaliado nesta semana':`Avaliado em ${data(a.quando)}`;
 
 // ---- telas ----
+// treino aberto na lista: o de hoje ou, em dia de descanso, o próximo
+let treino=(h=>TREINOS.map((x,i)=>[(x.dia-h+7)%7,i]).sort((a,b)=>a[0]-b[0])[0][1])(new Date().getDay());
 let sessao=null,tarefa=0; // sessao: vídeo aberto agora (não é salvo)
 function mostrar(html,aba,modo=''){tela.innerHTML=html;document.body.className=modo;scrollTo(0,0);document.querySelectorAll('nav button').forEach(b=>b.dataset.ir===aba?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
 function soltar(){tarefa++;if(sessao){URL.revokeObjectURL(sessao.url);sessao=null}}
@@ -119,15 +121,17 @@ const TELAS={
   async avaliar(){
     const l=await todas(),ult=Object.fromEntries(l.map(a=>[a.ex,a])),u=l.at(-1),e=u&&porId(u.ex);
     mostrar(`${u?`<button class="destaque" data-ver="${u.id}"><img class="fundo ${u.fotos.capa?'':'pb'}" src="${u.fotos.capa||u.fotos.pico}" alt="" ${foco(u)}><span class="texto"><small>${avaliadoEm(u)}</small><span class="par"><b>${e.nome}</b><span class="nota">${u.r.nota}</span></span>${regua(u.r.nota,{h:30,rot:true})}</span></button>`:cabeca('Escolha o exercício','<p>Veja como gravar, envie o vídeo da série e receba a nota com o que melhorar.</p>')}
-    <div class="corpo ${u?'junto':''}">${EXERCICIOS.filter(x=>x.id!==u?.ex).map(x=>{const a=ult[x.id];return `<button class="ex" ${a?`data-ver="${a.id}"`:`data-ex="${x.id}"`}><img src="img/ex-${x.id}.webp" alt=""><span><b>${x.nome}</b><small>${a?avaliadoEm(a):x.tipo}${x.conferido?'':', em teste'}</small>${a?`<span class="nota">${a.r.nota}</span>`:''}${regua(a?a.r.nota:null,{h:20})}</span></button>`}).join('')}
-    <p class="m p">São 4 exercícios por enquanto. Os outros entram depois que a leitura destes for conferida com vídeos seus.</p></div>`,'avaliar',u?'com-foto':'');
-    const nb=semBackup(l);if(nb>=5){$('.corpo').insertAdjacentHTML('afterbegin',`<div class="card" id="lembrete"><b>Salve um backup</b><p>${nb} avaliações estão só neste celular.</p><div class="linha"><button id="lb1">Salvar</button><button id="lb0">Agora não</button></div></div>`);
+    <div class="corpo ${u?'junto':''}"><div class="treinos" role="group" aria-label="Treino">${TREINOS.map((x,i)=>`<button data-treino="${i}" aria-pressed="${i===treino}">${x.nome}</button>`).join('')}</div><div id="lista"></div><p class="m p">${EXERCICIOS.length} exercícios, na ordem da sua tabela. “Em teste” é o que ainda não foi conferido com vídeo real.</p></div>`,'avaliar',u?'com-foto':'');
+    const listar=()=>{$('#lista').innerHTML=TREINOS[treino].ex.map(porId).map(x=>{const a=ult[x.id];return `<button class="ex${a?' av':''}" ${a?`data-ver="${a.id}"`:`data-ex="${x.id}"`}><img src="img/ex-${x.id}.webp" alt=""><span><b>${x.nome}</b><small>${a?avaliadoEm(a):x.tipo}${x.conferido?'':', em teste'}</small>${a?`<span class="nota">${a.r.nota}</span>`:''}${regua(a?a.r.nota:null,{h:20})}</span></button>`}).join('');
+      tela.querySelectorAll('[data-treino]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.treino===treino))};
+    tela.querySelectorAll('[data-treino]').forEach(b=>b.onclick=()=>{treino=+b.dataset.treino;listar()});listar();
+    const nb=semBackup(l);if(nb>=5){$('.treinos').insertAdjacentHTML('beforebegin',`<div class="card" id="lembrete"><b>Salve um backup</b><p>${nb} avaliações estão só neste celular.</p><div class="linha"><button id="lb1">Salvar</button><button id="lb0">Agora não</button></div></div>`);
       $('#lb1').onclick=()=>salvarBackup(l).then(ok=>ok&&$('#lembrete')?.remove()).catch(erro);$('#lb0').onclick=()=>{marcarBackup();$('#lembrete').remove()}}
   },
   async semana(sem=inicioSemana(Date.now())){
     const l=await todas(),d=daSemana(l,sem),semanas=[...new Set([inicioSemana(Date.now()),...l.map(a=>inicioSemana(a.quando))])].sort((a,b)=>b-a);
     const tem=EXERCICIOS.filter(e=>d[e.id]),falta=EXERCICIOS.filter(e=>!d[e.id]);
-    mostrar(`${cabeca('Semana',`<label class="p">Período<select id="sem">${semanas.map(s=>`<option value="${s}" ${s===sem?'selected':''}>${data(s)} a ${data(maisDias(s,6))}</option>`).join('')}</select></label><p>${tem.length} de ${EXERCICIOS.length} exercícios avaliados.${falta.length&&tem.length?` Faltam: ${falta.map(e=>e.nome).join(', ')}.`:''}</p>`)}<div class="corpo">
+    mostrar(`${cabeca('Semana',`<label class="p">Período<select id="sem">${semanas.map(s=>`<option value="${s}" ${s===sem?'selected':''}>${data(s)} a ${data(maisDias(s,6))}</option>`).join('')}</select></label><p>${tem.length} de ${EXERCICIOS.length} exercícios avaliados.${falta.length&&falta.length<=8?` Faltam: ${falta.map(e=>e.nome).join(', ')}.`:''}</p>`)}<div class="corpo">
     ${tem.length?tem.map(e=>{const a=d[e.id],r=a.r,c=ordemCorrecao(r.criterios);return `<button class="card sem" data-ver="${a.id}"><span class="par"><b>${e.nome}</b><span class="nota">${r.nota}</span></span>${temCarga(a)||!e.conferido?`<small class="m">${[temCarga(a)?kg(a.carga):'',e.conferido?'':'leitura em teste'].filter(Boolean).join(', ')}</small>`:''}${regua(r.nota,{h:20})}${r.confianca==='baixa'?'<span class="alerta">Leitura pouco confiável: grave de novo antes de mudar algo.</span>':''}
       <span class="faca">${c.length?c.map((x,i)=>`<span><i>${i+1}</i>${ordem(e.id,x)}</span>`).join(''):'Nada a corrigir. Continue assim.'}</span></button>`}).join('')+'<button class="pri" data-rel="png">Salvar relatório em imagem</button><button class="larga" data-rel="xlsx">Baixar planilha com todas as medidas</button><p class="m p">No iPhone, prefira a imagem: ela vai direto para as Fotos. A planilha é melhor no computador.</p>':vazio('vazio-semana','Nada avaliado nesta semana','Grave uma série e o relatório da semana aparece aqui.','<button class="pri" data-ir="avaliar">Escolher exercício</button>')}</div>`,'semana');
     $('#sem').onchange=ev=>TELAS.semana(+ev.target.value);
@@ -183,9 +187,9 @@ async function telaExercicio(id){
 }
 // cena em escala: linha no chão = distância; faixa clara = o que o celular enxerga
 function cena(e){
-  const k=CENAS[e.id],dir=Math.max(k.w,...k.cone.map(p=>p[0]+6)),larg=Math.max(dir,400),x0=(dir-larg)/2-(e.vista==='lado'?0:(dir-k.w)/2),[bx,by]=k.base,[ex,ey]=k.eu,[cx,cy]=k.cel,mx=bx+(ex-bx)*.5-(e.vista==='lado'?0:104),my=by+(ey-by)*.5,dist=e.camera.distancia,alt=e.camera.altura,w1=dist.length*7.6+22,cima=e.vista==='lado';
+  const k=CENAS[e.id],cima=!k.reto,esq=Math.min(0,...k.cone.map(p=>p[0]-6)),dir=Math.max(k.w,...k.cone.map(p=>p[0]+6)),larg=Math.max(dir-esq,400),x0=(dir+esq-larg)/2,[bx,by]=k.base,[ex,ey]=k.eu,[cx,cy]=k.cel,mx=bx+(ex-bx)*.5-(cima?0:104),my=by+(ey-by)*.5,dist=e.camera.distancia,alt=e.camera.altura,f=Math.max(1,larg/400),w1=(dist.length*7.6+22)*f,h1=28*f,halo=`font-size="${15*f}" font-weight="600" fill="#111" stroke="#e9eaec" stroke-width="${4*f}" stroke-linejoin="round" paint-order="stroke"`;
   const tx=cima?(cx>k.w/2?k.w-4:4):cx+26,ta=cima&&cx>k.w/2?'end':'start',ty=cima?cy-36:cy+5;
-  return `<svg class="cena" viewBox="${x0} 0 ${larg} ${k.h}" role="img" aria-label="Celular ${cima?'ao seu lado':'na sua frente'}, ${alt.toLowerCase()}, a ${dist}"><path d="M${k.cone.map(p=>p.join(' ')).join('L')}Z" fill="${LAR}" fill-opacity=".13"/><path d="M${bx} ${by}L${ex} ${ey}" stroke="${LAR}" stroke-width="2.5" stroke-dasharray="7 6"/><image href="img/cam-${e.id}.webp" width="${k.w}" height="${k.h}" style="mix-blend-mode:multiply"/><rect x="${mx-w1/2}" y="${my-14}" width="${w1}" height="28" rx="3" fill="#0f0f10"/><text x="${mx}" y="${my+5}" text-anchor="middle" font-size="15" font-weight="600" fill="#fff">${dist}</text><text x="${tx}" y="${ty}" text-anchor="${ta}" font-size="15" font-weight="600" fill="#111">${alt}</text></svg>`;
+  return `<svg class="cena" viewBox="${x0} 0 ${larg} ${k.h}" role="img" aria-label="Celular ${{lado:'ao seu lado',frente:'na sua frente',costas:'atrás de você'}[e.vista]}, ${alt.toLowerCase()}, a ${dist}"><path d="M${k.cone.map(p=>p.join(' ')).join('L')}Z" fill="${LAR}" fill-opacity=".13"/><path d="M${bx} ${by}L${ex} ${ey}" stroke="${LAR}" stroke-width="2.5" stroke-dasharray="7 6"/><image href="img/cam-${e.id}.webp" width="${k.w}" height="${k.h}" style="mix-blend-mode:multiply"/><rect x="${mx-w1/2}" y="${my-h1/2}" width="${w1}" height="${h1}" rx="3" fill="#0f0f10"/><text x="${mx}" y="${my+5*f}" text-anchor="middle" font-size="${15*f}" font-weight="600" fill="#fff">${dist}</text><text x="${tx}" y="${ty}" text-anchor="${ta}" ${halo}>${alt}</text></svg>`;
 }
 
 async function rodar(e,arquivo){
@@ -229,7 +233,7 @@ function telaResultado(a){
   ${r.avisos.length?`<div class="alerta">${r.avisos.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}
   ${(baixa?cor:cor.slice(1)).length?`<h2>${baixa?'O que apareceu neste vídeo':'Depois, melhore também'}</h2><ol class="passos">${(baixa?cor:cor.slice(1)).map(c=>`<li><b>${ordem(e.id,c)}</b><p>${esc(c.texto)}</p></li>`).join('')}</ol>`:''}
   ${aperte&&!baixa?`<h2>Para contrair melhor</h2><p>${aperte}</p>`:''}
-  ${e.alerta?`<h2>Confira suas costas</h2><p>${e.alerta}</p><img class="conferir" src="${a.fotos.pico}" alt="Ponto mais baixo do movimento">`:''}
+  ${e.alerta?`<h2>Confira suas costas</h2><p>${e.alerta}</p><img class="conferir" src="${a.fotos[e.fotoAlerta||'pico']}" alt="${e.fotoAlerta?'Início':'Ponto mais baixo'} do movimento">`:''}
   ${bons.length?`<h2>Continue assim</h2><ul class="bons">${bons.map(c=>`<li>${esc(c.texto)}</li>`).join('')}</ul>`:''}
   ${sem.length?`<p class="m p">Sem leitura neste vídeo: ${sem.map(c=>c.nome.toLowerCase()).join(', ')}.</p>`:''}
   ${Number.isFinite(r.perdaVel)&&r.perdaVel>=25?`<p class="m p">A fase de força ficou ${r.perdaVel}% mais lenta no fim, sinal normal de cansaço.</p>`:''}
@@ -261,7 +265,7 @@ async function exportar(tipo,sem,d){
 function abasSemana(sem,d){
   const per=`${data(sem)} a ${data(maisDias(sem,6))}`,cab=l=>l.map(v=>({v,s:S.cab})),r1=v=>Number.isFinite(v)?Math.round(v*10)/10:null;
   const res=[[{v:`Execução: semana de ${per}`,s:S.titulo}],cab(['Exercício','Data','Nota','Confiança','Corrigir (em ordem)','Manter','Sinais de contração (estimativa)','Fase de força (s)','Pausa (s)','Fase de descida ou volta (s)','Carga (kg)','Leitura'])];
-  const pts=[cab(['Exercício','Ponto avaliado','Situação','Medida','Unidade','Alvo','O que fazer','Base'])],rep=[cab(['Exercício','Repetição','Fase de força (s)','Pausa (s)','Fase de descida ou volta (s)','Amplitude (°)'])];
+  const pts=[cab(['Exercício','Ponto avaliado','Situação','Medida','Unidade','Alvo','O que fazer','Base'])],rep=[cab(['Exercício','Repetição','Fase de força (s)','Pausa (s)','Fase de descida ou volta (s)','Amplitude (° ou % do tronco)'])];
   for(const e of EXERCICIOS){const a=d[e.id];if(!a){res.push([e.nome,'Não avaliado nesta semana',null,null,null,null,null,null,null,null,null,null]);continue}
     const r=a.r,c=ordemCorrecao(r.criterios),b=r.criterios.filter(x=>x.nivel==='bom');
     res.push([e.nome,data(a.quando),{v:r.nota,s:S.nota},r.confianca,{v:c.map((x,i)=>`${i+1}. ${x.nome}: ${x.texto}`).join('\n')||'Nada a corrigir',s:c.some(x=>x.nivel==='corrigir')?S.corrigir:c.length?S.atencao:S.bom},{v:b.map(x=>'• '+x.nome).join('\n'),s:S.bom},r.contracao,...['conc','pausa','exc'].map(k=>({v:r1(r.resumo[k]),s:S.num})),temCarga(a)?a.carga:null,e.conferido?'Conferida':'Em teste']);
@@ -285,9 +289,10 @@ async function imagemSemana(sem,d){
       if(cs.length)cs.forEach((k,i)=>{txt(`${i+1}. ${ordem(e.id,k)}`,M,W-2*M,34,'#b83a00',600);txt(k.texto,M,W-2*M,28,ESC);y+=12});else txt('Nada a corrigir. Continue assim.',M,W-2*M,34,ESC,500);
       const b=r.criterios.filter(k=>k.nivel==='bom');if(b.length){y+=6;txt('Manter: '+b.map(k=>k.nome.toLowerCase()).join(', ')+'.',M,W-2*M,28,CZ)}
       y+=16;if(pinta){x.fillStyle='#c0c3c7';x.fillRect(M,y,W-2*M,2)}y+=44}
-    const f=EXERCICIOS.filter(e=>!d[e.id]);if(f.length)txt('Não avaliados: '+f.map(e=>e.nome).join(', '),M,W-2*M,26,CZ);
+    const f=EXERCICIOS.filter(e=>!d[e.id]);if(f.length)txt(f.length>8?`${f.length} exercícios não avaliados nesta semana.`:'Não avaliados: '+f.map(e=>e.nome).join(', '),M,W-2*M,26,CZ);
     txt('Avaliação feita por vídeo. Diferenças pequenas de nota não significam nada.',M,W-2*M,26,CZ);return y+30};
-  c.width=W;c.height=10;c.height=Math.ceil(passo(false));x.fillStyle='#e9eaec';x.fillRect(0,0,W,c.height);passo(true);return c;
+  c.width=W;c.height=10;const H=Math.ceil(passo(false)),k=Math.min(1,Math.sqrt(16e6/(W*H))); // o iPhone não desenha imagens acima de uns 16,7 milhões de pontos
+  c.width=Math.floor(W*k);c.height=Math.floor(H*k);x.scale(k,k);x.fillStyle='#e9eaec';x.fillRect(0,0,W,H);passo(true);return c;
 }
 const erro=e=>{console.error(e);avisar('Algo deu errado: '+(e?.message||e))};
 document.addEventListener('click',async ev=>{

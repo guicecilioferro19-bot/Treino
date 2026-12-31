@@ -1,7 +1,7 @@
 // Motor de análise: recebe os pontos do corpo quadro a quadro e devolve repetições, medidas e avaliação.
 // Não depende da tela nem do navegador, para poder ser testado sozinho.
 export const P={orelhaE:7,orelhaD:8,ombroE:11,ombroD:12,cotE:13,cotD:14,punE:15,punD:16,quaE:23,quaD:24,joeE:25,joeD:26,torE:27,torD:28};
-const LADO={E:{ombro:11,cot:13,pun:15,qua:23,joe:25,tor:27},D:{ombro:12,cot:14,pun:16,qua:24,joe:26,tor:28}};
+const LADO={E:{ombro:11,cot:13,pun:15,qua:23,joe:25,tor:27,pe:31},D:{ombro:12,cot:14,pun:16,qua:24,joe:26,tor:28,pe:32}};
 const VIS=.5;
 const grau=r=>r*180/Math.PI;
 export function angulo(a,b,c){ // ângulo em b, 0 a 180
@@ -100,8 +100,20 @@ export function medir(quadros,ex){
     add('braco',[L.qua,L.ombro,L.cot],p=>{const a=inclin(p[L.cot],p[L.ombro])-inclin(p[L.qua],p[L.ombro]);return ((a+540)%360)-180});
     // distância da mão até a perna, em "troncos"
     add('barra',[L.pun,L.qua,L.joe,L.tor,L.ombro],p=>Math.min(ateSeg(p[L.pun],p[L.qua],p[L.joe]),ateSeg(p[L.pun],p[L.joe],p[L.tor]))/(dist(p[L.ombro],p[L.qua])||1));
+    // distâncias em % do tronco: servem quando o braço vem na direção da câmera e o ângulo do cotovelo engana
+    const tr=mediana(quadros.filter(q=>bom(q,[L.ombro,L.qua])).map(q=>dist(q.p[L.ombro],q.p[L.qua])))||1;
+    add('maoOmbro',[L.pun,L.ombro],p=>100*dist(p[L.pun],p[L.ombro])/tr);
+    add('maoAlt',[L.pun,L.ombro],p=>100*(p[L.ombro][1]-p[L.pun][1])/tr);
+    add('cotAlt',[L.cot,L.ombro],p=>100*(p[L.ombro][1]-p[L.cot][1])/tr);
+    add('antebraco',[L.cot,L.pun],p=>Math.abs(inclin(p[L.cot],p[L.pun])));
+    // braço para o alto: medido a partir da linha acima da cabeça, para não saltar de 180° para -180°
+    add('bracoAlto',[L.qua,L.ombro,L.cot],p=>{const a=inclin(p[L.ombro],p[L.cot])-inclin(p[L.qua],p[L.ombro]);return ((a+540)%360)-180});
+    add('tornozelo',[L.joe,L.tor,L.pe],p=>angulo(p[L.joe],p[L.tor],p[L.pe]));
+    // para onde a pessoa olha (nariz contra orelha): cotovelo à frente do tronco é positivo, atrás é negativo
+    const or=lado==='E'?P.orelhaE:P.orelhaD,rumo=Math.sign(mediana(quadros.filter(q=>bom(q,[0,or])).map(q=>q.p[0][0]-q.p[or][0])));
+    serie.cotFrente=serie.braco.map(x=>rumo?-rumo*x:NaN);
   }else{
-    const ids=[11,12,13,14,23,24];visivel=media(quadros.map(q=>bom(q,ids)?1:0));
+    const ids=ex.ve||[11,12,13,14,23,24];visivel=media(quadros.map(q=>bom(q,ids)?1:0));
     // braço contra o eixo do tronco: 90° é braço na horizontal
     const abd=(p,o,c)=>{const om=meio(p[11],p[12]),qu=meio(p[23],p[24]);return angulo([p[o][0]+qu[0]-om[0],p[o][1]+qu[1]-om[1]],p[o],p[c])};
     add('abdE',[11,12,13,23,24],p=>abd(p,11,13));
@@ -113,6 +125,20 @@ export function medir(quadros,ex){
     // sobe-e-desce do quadril (impulso das pernas), em % do tronco
     const tr=mediana(quadros.filter(q=>bom(q,ids)).map(q=>dist(meio(q.p[11],q.p[12]),meio(q.p[23],q.p[24]))));
     add('impulso',[23,24],p=>meio(p[23],p[24])[1]/tr*100);
+    add('maos',[15,16],p=>100*dist(p[15],p[16])/tr);
+    add('maosAlt',[11,12,15,16],p=>100*(meio(p[11],p[12])[1]-meio(p[15],p[16])[1])/tr);
+    add('joelhos',[25,26],p=>100*dist(p[25],p[26])/tr);
+    // diferença entre os lados, medida a partir do meio do corpo
+    const des=(a,b)=>p=>{const c=meio(p[23],p[24])[0];return 100*Math.abs(Math.abs(p[a][0]-c)-Math.abs(p[b][0]-c))/tr};
+    add('difMaos',[15,16,23,24],des(15,16));add('difJoelhos',[25,26,23,24],des(25,26));
+    // antebraço para fora (positivo) ou cruzando a barriga (negativo)
+    const fora=(o,x,c,m)=>p=>100*Math.sign(p[o][0]-p[x][0])*(p[m][0]-p[c][0])/tr;
+    add('foraE',[11,12,13,15],fora(11,12,13,15));add('foraD',[11,12,14,16],fora(12,11,14,16));
+    if(ex.umBraco){ // um braço por vez: vale o que se mexe mais
+      const amp=n=>{const v=serie[n].filter(Number.isFinite);return v.length<8?0:pct(v,.95)-pct(v,.05)},l=amp(ex.umBraco+'E')>=amp(ex.umBraco+'D')?'E':'D';
+      serie.abdU=serie['abd'+l];serie.cotU=serie['cot'+l];serie.foraU=serie['fora'+l];
+      const B=l==='E'?[11,13,15]:[12,14,16];visivel=media(quadros.map(q=>bom(q,[...ids,...B])?1:0));
+    }
   }
   return {t,serie,lado,visivel,abertura,coerencia:coerencia(quadros,ex,lado)};
 }
@@ -122,7 +148,7 @@ function ateSeg(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],k=Math.max(0,Math.min(1,(
 // Devolve o quanto o pior segmento varia, em proporção (1 = constante).
 function coerencia(quadros,ex,lado){
   if(ex.vista!=='lado')return 1; // de frente o braço muda de tamanho aparente ao girar
-  const L=LADO[lado],pares=[['ombro','qua'],['ombro','cot'],['cot','pun'],['qua','joe'],['joe','tor']].filter(([a,b])=>ex.usa.includes(a)&&ex.usa.includes(b));
+  const L=LADO[lado],pares=ex.ossos||[['ombro','qua'],['ombro','cot'],['cot','pun'],['qua','joe'],['joe','tor']].filter(([a,b])=>ex.usa.includes(a)&&ex.usa.includes(b));
   return Math.max(...pares.map(([a,b])=>{const v=quadros.filter(q=>bom(q,[L[a],L[b]])).map(q=>dist(q.p[L[a]],q.p[L[b]]));return v.length<8?1:pct(v,.93)/(pct(v,.07)||1)}));
 }
 const variacao=(s,a,b)=>{const v=s.slice(a,b+1).filter(Number.isFinite);return v.length<3?NaN:pct(v,.95)-pct(v,.05)};
@@ -172,7 +198,7 @@ export function analisar(quadros,ex){
   let conf=2;
   if(m.visivel<.8){conf--;avisos.push('As articulações sumiram em parte do vídeo, talvez tapadas pela máquina.')}
   if(ex.vista==='lado'&&m.abertura>.45){conf-=m.abertura>.65?2:1;avisos.push('A câmera não parece estar bem de lado. Isso atrapalha a leitura.')}
-  if(ex.vista==='frente'&&m.abertura<.4){conf-=2;avisos.push('A câmera não parece estar bem de frente. Isso atrapalha a leitura.')}
+  if(ex.vista!=='lado'&&m.abertura<.4){conf-=2;avisos.push(`A câmera não parece estar bem de ${ex.vista}. Isso atrapalha a leitura.`)}
   if(m.coerencia>1.45){conf-=m.coerencia>1.7?2:1;avisos.push('O tamanho do corpo lido variou durante o vídeo. Alguma articulação deve ter sido tapada (por anilha ou máquina) e lida no lugar errado.')}
   if(!Number.isFinite(m.abertura))avisos.push('Não deu para conferir o ângulo da câmera neste vídeo.');
   if(reps.length<5)avisos.push(`Só ${reps.length} repetições completas: com 6 ou mais, a avaliação da regularidade fica melhor.`);
