@@ -33,7 +33,7 @@ export const EXERCICIOS=[
  naoVe:['Alinhamento exato com o eixo da máquina','Rotação do pé'],fontes:['extensora','banco','rom2'],
  regras:[
   {id:'inicio',nome:'Joelho dobrado no início',un:'°',peso:3,bom:[82,null],atencao:[70,null],alvo:'perto de 90° ou mais',base:'estudo',fonte:'extensora',margem:10,valor:c=>180-c.em('joelho','ini'),
-   texto:{bom:'Você começa com o joelho bem dobrado, onde o quadríceps está mais alongado.',atencao:'Dobre um pouco mais o joelho antes de subir. Ajuste o rolo para trás, se der.',corrigir:'Você perde a parte de baixo do movimento. Volte até perto de 90° antes de cada repetição.'}},
+   texto:{bom:'Você começa com o joelho bem dobrado, onde o quadríceps está mais alongado.',atencao:'Dobre um pouco mais o joelho antes de subir. Ajuste o rolo para trás, se der.',corrigir:'Você perde a parte de baixo do movimento. Volte até a canela ficar quase na vertical antes de cada repetição.'}},
   {id:'fim',nome:'Extensão no topo',un:'°',peso:3,bom:[null,20],atencao:[null,32],alvo:'faltar no máximo 20° para esticar',base:'pratica',fonte:'rom',margem:10,valor:c=>180-c.em('joelho','pico'),
    texto:{bom:'Você estica quase todo o joelho no topo.',atencao:'Falta um pouco para esticar o joelho no topo.',corrigir:'Você para antes de esticar o joelho. Reduza a carga até conseguir completar.'}},
   {id:'tronco',nome:'Tronco firme no banco',un:'°',peso:2,bom:[null,8],atencao:[null,15],alvo:'balanço de até 8°',base:'app',margem:5,valor:c=>c.var('tronco'),
@@ -46,7 +46,7 @@ export const EXERCICIOS=[
  naoVe:['Balanço do tronco para frente e para trás (a câmera está de frente)','Rotação do ombro'],fontes:['ombro'],
  regras:[
   {id:'topo',nome:'Altura no topo',un:'°',peso:3,bom:[75,100],atencao:[62,112],alvo:'perto de 90° (altura do ombro)',base:'estudo',fonte:'ombro',margem:10,valor:c=>c.em('abd','pico'),
-   texto:(v,n)=>n==='bom'?'Você sobe até a altura do ombro, sem passar.':v>100?'Você passa da altura do ombro. Pare em 90°: acima disso há associação com sinais de impacto no ombro.':'Os braços param baixos. Suba até a altura do ombro, mesmo que precise de menos carga.'},
+   texto:(v,n)=>n==='bom'?'Você sobe até a altura do ombro, sem passar.':v>100?'Você passa da altura do ombro. Pare na altura do ombro: acima disso há associação com sinais de impacto no ombro.':'Os braços param baixos. Suba até a altura do ombro, mesmo que precise de menos carga.'},
   {id:'baixo',nome:'Descida completa',un:'°',peso:2,bom:[null,30],atencao:[null,42],alvo:'até 30° do corpo',base:'pratica',fonte:'rom',margem:10,valor:c=>c.em('abd','ini'),
    texto:{bom:'Você desce o braço até perto do corpo.',atencao:'Desça um pouco mais antes de repetir.',corrigir:'Você corta a descida. Traga os halteres até perto do corpo.'}},
   {id:'simetria',nome:'Igualdade entre os lados',un:'°',peso:2,bom:[null,10],atencao:[null,18],alvo:'diferença de até 10°',base:'app',margem:6,valor:c=>c.med(r=>Math.abs(c.serie.abdE[r.pico]-c.serie.abdD[r.pico])),
@@ -91,3 +91,19 @@ export const EXERCICIOS=[
  contracao:c=>{const f=c.em('quadril','pico'),j=c.em('joelho','pico'),e=c.med(r=>r.exc),h=c.em('quadril','ini');return [f<=120,j>=140,e>=1.5,h>=158]}}
 ];
 export const porId=id=>EXERCICIOS.find(e=>e.id===id);
+
+// O que fazer, em uma ordem curta. É o título da correção; a explicação vem do texto de cada regra.
+const COMUM={
+  exc:v=>v>5?'Desça um pouco mais rápido':'Desça mais devagar',conc:v=>v<.4?'Comece sem tranco':'Suba com mais firmeza',
+  total:v=>v<2?'Faça a repetição mais devagar':'Faça a repetição mais rápido',queda:()=>'Mantenha o movimento completo até o fim'};
+const FACA={
+  extensora:{inicio:()=>'Dobre mais o joelho',fim:()=>'Estique mais a perna',tronco:()=>'Cole as costas no banco'},
+  lateral:{topo:v=>v>100?'Pare na altura do ombro':'Suba até a altura do ombro',baixo:()=>'Desça mais o braço',simetria:()=>'Suba os dois braços iguais',cotovelo:()=>'Trave o cotovelo',impulso:()=>'Não use as pernas'},
+  triceps:{inicio:()=>'Suba mais a corda',fim:()=>'Estique mais o braço',braco:()=>'Deixe o cotovelo parado',tronco:()=>'Firme o tronco',exc:v=>v>5?'Volte um pouco mais rápido':'Segure mais a volta',conc:v=>v<.4?'Comece sem tranco':'Empurre com mais firmeza'},
+  stiff:{fundo:()=>'Leve mais o quadril para trás',joelho:()=>'Dobre menos o joelho',topo:()=>'Suba até ficar reto',barra:()=>'Traga o peso para perto das pernas'}};
+export const ordem=(ex,c)=>(FACA[ex]?.[c.id]||COMUM[c.id]||(()=>c.nome))(c.valor);
+// Nome das fases no gráfico e a dica de contração (só aparece quando falta a pausa no ponto final).
+export const FASES={extensora:['Sobe','Desce'],lateral:['Sobe','Desce'],triceps:['Empurra','Volta'],stiff:['Sobe','Desce']};
+export const APERTE={extensora:'Segure 1 segundo com a perna esticada e aperte a coxa.',lateral:'Segure 1 segundo com os braços na altura do ombro.',triceps:'Segure 1 segundo com o braço esticado e aperte o tríceps.'};
+// Cena de como gravar: posição de cada coisa no desenho (img/cam-*.webp). A distância foi montada em escala com a pessoa.
+export const CENAS={"triceps":{"cone":[[359.4,387.0],[16.1,295.0],[257.1,221.4]],"w":436,"h":431,"eu":[164,274],"base":[359.4,387.0],"cel":[364.4,243.0]},"extensora":{"cone":[[403.1,347.4],[21.7,287.4],[221.1,194.4]],"w":480,"h":392,"eu":[156,254],"base":[403.1,347.4],"cel":[408.1,270.4]},"stiff":{"cone":[[65.0,335.4],[237.3,151.8],[465.5,232.2]],"w":405,"h":380,"eu":[321.5,207],"base":[65.0,335.4],"cel":[70.0,211.4]},"lateral":{"cone":[[104.0,424.7],[-45.0,193.8],[253.0,193.8]],"w":208,"h":469,"eu":[104.0,219.8],"base":[104.0,424.7],"cel":[109.0,259.7]}};

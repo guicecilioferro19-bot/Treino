@@ -171,8 +171,8 @@ export function analisar(quadros,ex){
   // confiança
   let conf=2;
   if(m.visivel<.8){conf--;avisos.push('As articulações sumiram em parte do vídeo, talvez tapadas pela máquina.')}
-  if(ex.vista==='lado'&&m.abertura>.45){conf-=m.abertura>.65?2:1;avisos.push('A câmera não parece estar bem de lado, e isso distorce os ângulos.')}
-  if(ex.vista==='frente'&&m.abertura<.4){conf-=2;avisos.push('A câmera não parece estar bem de frente, e isso distorce os ângulos.')}
+  if(ex.vista==='lado'&&m.abertura>.45){conf-=m.abertura>.65?2:1;avisos.push('A câmera não parece estar bem de lado. Isso atrapalha a leitura.')}
+  if(ex.vista==='frente'&&m.abertura<.4){conf-=2;avisos.push('A câmera não parece estar bem de frente. Isso atrapalha a leitura.')}
   if(m.coerencia>1.45){conf-=m.coerencia>1.7?2:1;avisos.push('O tamanho do corpo lido variou durante o vídeo. Alguma articulação deve ter sido tapada (por anilha ou máquina) e lida no lugar errado.')}
   if(!Number.isFinite(m.abertura))avisos.push('Não deu para conferir o ângulo da câmera neste vídeo.');
   if(reps.length<5)avisos.push(`Só ${reps.length} repetições completas: com 6 ou mais, a avaliação da regularidade fica melhor.`);
@@ -195,9 +195,12 @@ export function analisar(quadros,ex){
   const aval=criterios.filter(c=>c.nivel!=='semdado');
   const nota=calcularNota(brutos);
   if(aval.length<criterios.length){conf=Math.min(conf,1);avisos.push('Alguns pontos não puderam ser medidos neste vídeo e ficaram fora da nota.')}
+  // curva do movimento, para o gráfico (0 = início, 100 = ponto final), só no trecho avaliado
+  const ca=Math.max(0,linhas[0].ini-8),cb=Math.min(s.length-1,linhas.at(-1).fim+8),cv=s.slice(ca,cb+1),fin=cv.filter(Number.isFinite),cmin=Math.min(...fin),cmax=Math.max(...fin);
+  const curva={t0:+t[ca].toFixed(3),dt:+((t[cb]-t[ca])/Math.max(1,cb-ca)).toFixed(4),v:cv.map(x=>Number.isFinite(x)?Math.round(100*(x-cmin)/(cmax-cmin||1)):null)};
   // sinais indiretos de contração
   const sin=ex.contracao(ctx).filter(x=>x!==null),forca=sin.length?sin.filter(Boolean).length/sin.length:NaN;
-  return {ok:true,nota,vNota:VERSAO_NOTA,coerencia:+m.coerencia.toFixed(2),confianca:['baixa','média','alta'][Math.max(0,conf)],avisos,lado:m.lado,criterios,
+  return {ok:true,nota,vNota:VERSAO_NOTA,coerencia:+m.coerencia.toFixed(2),confianca:['baixa','média','alta'][Math.max(0,conf)],avisos,lado:m.lado,criterios,curva,
     contracao:!Number.isFinite(forca)?'sem dado':forca>=.75?'fortes':forca>=.5?'médios':'fracos',
     perdaVel:Number.isFinite(ctx.perdaVel)?Math.round(ctx.perdaVel):null,
     resumo:{reps:n,conc:med(r=>r.conc),exc:med(r=>r.exc),pausa:med(r=>r.pausa),total:med(r=>r.total),amp:med(r=>r.amp)},

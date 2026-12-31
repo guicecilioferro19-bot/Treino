@@ -2,11 +2,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Trava de privacidade: o app só conversa com o próprio endereço. Nenhum vídeo ou dado pode sair. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'wasm-unsafe-eval';style-src 'self' 'unsafe-inline';img-src 'self' blob: data:;media-src 'self' blob:;connect-src 'self' blob: data:;object-src 'none';base-uri 'none';form-action 'none'">
-<title>Execução</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#09090a">
+<title>Execução</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f0f10">
 <link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Execução">
-<link rel="stylesheet" href="estilo.css"></head><body>
+<link rel="stylesheet" href="estilo.css"></head><body class="abrindo">
+<div id="abertura"><img src="img/abertura.webp" alt=""><div><h1>Execução</h1><p>Grave a série, veja a nota e saiba o que melhorar na próxima.</p><button id="comecar" class="pri" hidden>Começar</button></div></div>
 <main id="tela" tabindex="-1"></main>
 <nav id="nav" aria-label="Principal"><button data-ir="avaliar">Avaliar</button><button data-ir="semana">Semana</button><button data-ir="evolucao">Evolução</button><button data-ir="sobre">Sobre</button></nav>
 <div id="aviso" role="status" aria-live="polite"></div>
