@@ -138,10 +138,10 @@ export function pontos(v,r){
   if(r.bom[1]!==null)p.push(lado(v-r.bom[1],r.atencao[1]-r.bom[1]));
   return Math.min(...p);
 }
-// itens: [{v, regra}]. Um erro importante não se esconde atrás de vários acertos: cada um baixa o teto da nota em até 35 pontos.
+// itens: [{v, regra}]. Um erro importante não se esconde atrás de vários acertos: cada um baixa o teto da nota em até 40 pontos.
 export function calcularNota(itens){
   const l=itens.map(i=>({p:pontos(i.v,i.regra),w:i.regra.peso}));
-  const teto=100-l.filter(x=>x.w>=3&&x.p<85).reduce((a,x)=>a+35*(85-x.p)/85,0);
+  const teto=100-l.filter(x=>x.w>=3&&x.p<65).reduce((a,x)=>a+40*(65-x.p)/65,0);
   return Math.round(Math.max(0,Math.min(teto,l.reduce((a,x)=>a+x.p*x.w,0)/l.reduce((a,x)=>a+x.w,0))));
 }
 // Regra de faixa: r.bom e r.atencao são [mín,máx]
