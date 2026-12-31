@@ -70,7 +70,10 @@ export function acharReps(t,s,minAmp){
     reps.push({ini,p1,pico:k.p,p2,fim,amp:Math.min(a,b),fase1:f1,pausa,fase2:f2,total:f1+pausa+f2});
   });
   const med=mediana(reps.map(r=>r.amp));
-  return reps.filter(r=>r.amp>=.5*med&&r.amp>=minAmp&&r.total<=20&&r.fase1>0&&r.fase2>0);
+  // repetição cortada pelo começo ou pelo fim do vídeo não conta: ela aparece menor do que foi
+  const primeiro=s.findIndex(Number.isFinite),ultimo=n-1-[...s].reverse().findIndex(Number.isFinite);
+  const cortada=r=>(r.ini<=primeiro+1||r.fim>=ultimo-1)&&r.amp<.88*med;
+  return reps.filter(r=>!cortada(r)&&r.amp>=.5*med&&r.amp>=minAmp&&r.total<=20&&r.fase1>0&&r.fase2>0);
 }
 function argMin(s,a,b){let m=-1;for(let i=a;i<=b;i++)if(Number.isFinite(s[i])&&(m<0||s[i]<s[m]))m=i;return m}
 
@@ -126,7 +129,7 @@ const variacao=(s,a,b)=>{const v=s.slice(a,b+1).filter(Number.isFinite);return v
 const valorEm=(s,i)=>{const v=s.slice(Math.max(0,i-1),i+2).filter(Number.isFinite);return v.length?mediana(v):NaN};
 
 export const NIVEIS={bom:2,atencao:1,corrigir:0};
-export const VERSAO_NOTA=2;
+export const VERSAO_NOTA=3;
 // Pontos de 0 a 100, sem degraus: 100 com folga na faixa ideal, 85 no limite dela, 45 no limite do aceitável, e daí até 0.
 // Assim uma oscilação pequena da leitura muda pouco a nota.
 export function pontos(v,r){
@@ -149,6 +152,13 @@ export function classificar(v,r){
   if(!Number.isFinite(v))return null;
   const em=f=>v>=(f[0]??-Infinity)&&v<=(f[1]??Infinity);
   return em(r.bom)?'bom':em(r.atencao)?'atencao':'corrigir';
+}
+
+// veredito de um critério a partir do valor medido (o mesmo número que aparece na tela)
+export function julgar(v,r){
+  const nivel=classificar(v,r);if(!nivel)return null;
+  return {nivel,texto:typeof r.texto==='function'?r.texto(v,nivel):r.texto[nivel]||r.texto.corrigir,alvo:r.alvo,base:r.base,margem:r.margem,
+    limite:nivel==='atencao'&&Math.min(...r.bom.filter(x=>x!==null).map(x=>Math.abs(v-x)))<=(r.margem??0)/2};
 }
 
 export function analisar(quadros,ex){
@@ -177,12 +187,10 @@ export function analisar(quadros,ex){
   function conc2(r){return r.conc}
   const criterios=[],brutos=[];
   for(const r of ex.regras){
-    const bruto=r.valor(ctx),v=+bruto.toFixed(r.casas??0),nivel=classificar(v,r); // julga o mesmo número que aparece na tela
-    if(!nivel){criterios.push({id:r.id,nome:r.nome,un:r.un,peso:r.peso,nivel:'semdado',valor:null});continue}
+    const bruto=r.valor(ctx),v=+bruto.toFixed(r.casas??0),j=julgar(v,r);
+    if(!j){criterios.push({id:r.id,nome:r.nome,un:r.un,peso:r.peso,nivel:'semdado',valor:null});continue}
     brutos.push({v:bruto,regra:r});
-    const txt=typeof r.texto==='function'?r.texto(v,nivel):r.texto[nivel]||r.texto.corrigir;
-    criterios.push({id:r.id,nome:r.nome,un:r.un,peso:r.peso,nivel,valor:v,texto:txt,alvo:r.alvo,base:r.base,fonte:r.fonte,margem:r.margem,
-      limite:nivel==='atencao'&&Math.min(...r.bom.filter(x=>x!==null).map(x=>Math.abs(v-x)))<=(r.margem??0)/2});
+    criterios.push({id:r.id,nome:r.nome,un:r.un,peso:r.peso,valor:v,fonte:r.fonte,...j});
   }
   const aval=criterios.filter(c=>c.nivel!=='semdado');
   const nota=calcularNota(brutos);

@@ -1,4 +1,4 @@
-import {analisar,ordemCorrecao,calcularNota,VERSAO_NOTA,P} from './motor.js';
+import {analisar,ordemCorrecao,calcularNota,julgar,VERSAO_NOTA,P} from './motor.js';
 import {EXERCICIOS,FONTES,porId} from './exercicios.js';
 import {gerarXlsx,S} from './planilha.js';
 const $=s=>document.querySelector(s),tela=$('#tela');
@@ -12,11 +12,13 @@ function avisar(t){const a=$('#aviso');a.innerHTML=`<span>${esc(t)}</span>`;clea
 // ---- armazenamento no aparelho ----
 let bd;const abrir=()=>bd??=new Promise((ok,no)=>{const r=indexedDB.open('execucao',1);r.onupgradeneeded=()=>r.result.createObjectStore('analises',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>{bd=null;no(r.error)}});
 const op=async(modo,f)=>{const b=await abrir();return new Promise((ok,no)=>{const t=b.transaction('analises',modo),r=f(t.objectStore('analises'));t.oncomplete=()=>ok(r?.result);t.onerror=t.onabort=()=>no(t.error)})};
-// avaliações antigas são recalculadas com a fórmula atual, para a comparação ser justa
+// avaliações antigas são rejulgadas com as faixas e a fórmula atuais, para a comparação ser justa
 function atualizarNota(a){
   if(a.r.vNota===VERSAO_NOTA)return a;
   const it=a.r.criterios.map(c=>({v:c.valor,regra:porId(a.ex)?.regras.find(r=>r.id===c.id)})).filter(i=>i.regra&&Number.isFinite(i.v));
-  if(it.length)a.r.nota=calcularNota(it);return a;
+  if(it.length)a.r.nota=calcularNota(it);
+  for(const c of a.r.criterios){const r=porId(a.ex)?.regras.find(x=>x.id===c.id);if(r&&Number.isFinite(c.valor))Object.assign(c,julgar(c.valor,r))}
+  return a;
 }
 const todas=async()=>(await op('readonly',s=>s.getAll())).map(atualizarNota).sort((a,b)=>a.quando-b.quando);
 const guardar=a=>op('readwrite',s=>s.put(a)),apagar=id=>op('readwrite',s=>s.delete(id));

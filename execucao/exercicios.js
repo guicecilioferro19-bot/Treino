@@ -15,8 +15,8 @@ export const FONTES={
 const ritmo=(o={})=>[
   {id:'exc',nome:'Controle da descida',un:'s',casas:1,peso:3,bom:[1.5,5],atencao:[1,6],alvo:'1,5 a 5 s',base:'pratica',fonte:'tecnica',margem:.3,valor:c=>c.med(r=>r.exc),
    texto:(v,n)=>n==='bom'?'Descida controlada.':v>5?'Descida lenta demais: ela cansa sem ganho comprovado. Mire em 2 a 3 segundos.':n==='atencao'?'A volta está um pouco rápida. Conte 2 segundos, segurando a carga até o fim.':'Você larga o peso rápido. Conte 2 segundos na volta, segurando a carga até o fim.',...o.exc},
-  {id:'conc',nome:o.nomeConc||'Velocidade da subida',un:'s',casas:1,peso:2,bom:[.6,3],atencao:[.4,4],alvo:'0,6 a 3 s',base:'pratica',fonte:'tempo',margem:.3,valor:c=>c.med(r=>r.conc),
-   texto:(v,n)=>n==='bom'?'Fase de força em boa velocidade, sem tranco.':v<.6?'Fase de força muito rápida, sinal de impulso. Comece sem tranco e acelere aos poucos.':'Fase de força muito lenta. Se não for de propósito, a carga pode estar alta demais.'},
+  {id:'conc',nome:o.nomeConc||'Velocidade da subida',un:'s',casas:1,peso:2,bom:[.4,3],atencao:[.25,4],alvo:'0,4 a 3 s',base:'pratica',fonte:'tempo',margem:.2,valor:c=>c.med(r=>r.conc),
+   texto:(v,n)=>n==='bom'?'Fase de força em boa velocidade.':v<.4?'Fase de força muito rápida, possível sinal de impulso. Comece sem tranco e acelere aos poucos.':'Fase de força muito lenta. Se não for de propósito, a carga pode estar alta demais.'},
   {id:'total',nome:'Duração da repetição',un:'s',casas:1,peso:1,bom:[2,8],atencao:[1.5,10],alvo:'2 a 8 s',base:'estudo',fonte:'tecnica',margem:.4,valor:c=>c.med(r=>r.total),
    texto:(v,n)=>n==='bom'?'Duração dentro da faixa recomendada.':v<2?'Repetição curta demais. Desacelere, principalmente a volta.':'Repetição longa demais. Acima de 8 a 10 segundos o ganho tende a cair.'},
   {id:'queda',nome:'Amplitude até o fim da série',un:'%',peso:2,bom:[null,12],atencao:[null,25],alvo:'perda de até 12%',base:'app',margem:8,valor:c=>Math.max(0,c.quedaAmp),
@@ -62,11 +62,13 @@ export const EXERCICIOS=[
  dicas:['Cotovelo ao lado do tronco, sem avançar.','Estique até o fim, sem bater o cotovelo.','Volte devagar até o antebraço passar da horizontal.'],
  naoVe:['Abertura da corda no final','Diferença entre os braços (um tapa o outro)'],fontes:['ace','rom2'],
  regras:[
-  {id:'inicio',nome:'Cotovelo dobrado no início',un:'°',peso:3,bom:[85,null],atencao:[70,null],alvo:'90° ou mais',base:'pratica',fonte:'rom2',margem:10,valor:c=>180-c.em('cotovelo','ini'),
+  {id:'inicio',nome:'Cotovelo dobrado no início',un:'°',peso:3,
+   // Conferido em vídeo real: com o cotovelo dobrado, o leitor marca o ponto para dentro da articulação e lê uns 10° a menos. 78° lidos são perto de 90° reais.
+   bom:[78,null],atencao:[64,null],alvo:'78° ou mais na leitura (cerca de 90° reais)',base:'pratica',fonte:'rom2',margem:10,valor:c=>180-c.em('cotovelo','ini'),
    texto:{bom:'Boa volta: o tríceps alonga antes de cada repetição.',atencao:'Deixe a corda subir um pouco mais antes de empurrar.',corrigir:'Você faz só a metade de baixo. Suba a corda até o antebraço passar da horizontal.'}},
   {id:'fim',nome:'Extensão embaixo',un:'°',peso:3,bom:[null,22],atencao:[null,35],alvo:'faltar no máximo 22° para esticar',base:'pratica',fonte:'ace',margem:10,valor:c=>180-c.em('cotovelo','pico'),
    texto:{bom:'Você estica bem o cotovelo no final.',atencao:'Falta um pouco para esticar o cotovelo.',corrigir:'Você para antes de esticar o braço. Reduza a carga e complete.'}},
-  {id:'braco',nome:'Cotovelo parado ao lado do corpo',un:'°',peso:3,bom:[null,15],atencao:[null,26],alvo:'variação de até 15°',base:'pratica',fonte:'ace',margem:7,valor:c=>c.var('braco'),
+  {id:'braco',nome:'Cotovelo parado ao lado do corpo',un:'°',peso:3,bom:[null,20],atencao:[null,31],alvo:'variação de até 20°',base:'pratica',fonte:'ace',margem:7,valor:c=>c.var('braco'),
    texto:{bom:'Cotovelo bem fixo: o tríceps faz o trabalho.',atencao:'O cotovelo avança um pouco na volta. Prenda-o ao lado do tronco.',corrigir:'O cotovelo vai e volta, e as costas ajudam a puxar. Fixe o cotovelo e reduza a carga.'}},
   {id:'tronco',nome:'Tronco parado',un:'°',peso:2,bom:[null,8],atencao:[null,15],alvo:'balanço de até 8°',base:'app',margem:5,valor:c=>c.var('tronco'),
    texto:{bom:'Tronco estável.',atencao:'O tronco balança um pouco. Firme o abdome.',corrigir:'Você empurra com o peso do corpo. Firme o tronco e reduza a carga.'}},
