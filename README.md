@@ -12,6 +12,12 @@ Settings → Pages → Source: "Deploy from a branch" → escolha o branch e a p
 
 Os dados ficam salvos no próprio aparelho. Nada do usuário é gravado neste repositório.
 
+## Foto do prato (aba Saúde)
+Estima calorias, proteína, carboidrato e gordura por foto ou descrição, com a API do Claude chamada direto do navegador.
+- A chave da API é digitada no app e fica só no aparelho (`mt-chave-ia`), fora do backup. Nunca colocar chave neste repositório.
+- Se o app abrir dentro do Claude (artifact com `sample` e imagens liberados), usa a conta de quem abriu, sem chave.
+- A foto é reduzida antes do envio e não é guardada pelo app.
+
 ## Execução (pasta `execucao/`)
 App separado que avalia a execução dos exercícios por vídeo, no próprio aparelho. Endereço: o do Meu Treino + `execucao/`.
 - `motor.js`: ângulos, repetições, tempos e nota. `exercicios.js`: ficha, faixas e fontes de cada exercício.

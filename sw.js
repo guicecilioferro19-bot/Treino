@@ -1,5 +1,5 @@
 // Funciona offline: guarda o app no aparelho e atualiza em segundo plano.
-const CACHE='meu-treino-v5';
+const CACHE='meu-treino-v6';
 const FILES=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/icon-180.png',
   'img/verde-dia-a.jpg','img/verde-dia-b.jpg','img/verde-dia-d.jpg','img/verde-corpo-sup.jpg','img/verde-corpo-inf.jpg',
   'img/corpo-base.webp','img/corpo-verde.webp'];
