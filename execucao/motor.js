@@ -159,7 +159,8 @@ export function analisar(quadros,ex){
     const v=+r.valor(ctx).toFixed(r.casas??0),nivel=classificar(v,r); // julga o mesmo número que aparece na tela
     if(!nivel){criterios.push({id:r.id,nome:r.nome,un:r.un,peso:r.peso,nivel:'semdado',valor:null});continue}
     const txt=typeof r.texto==='function'?r.texto(v,nivel):r.texto[nivel]||r.texto.corrigir;
-    criterios.push({id:r.id,nome:r.nome,un:r.un,peso:r.peso,nivel,valor:v,texto:txt,alvo:r.alvo,base:r.base,fonte:r.fonte,margem:r.margem});
+    criterios.push({id:r.id,nome:r.nome,un:r.un,peso:r.peso,nivel,valor:v,texto:txt,alvo:r.alvo,base:r.base,fonte:r.fonte,margem:r.margem,
+      limite:nivel==='atencao'&&Math.min(...r.bom.filter(x=>x!==null).map(x=>Math.abs(v-x)))<=(r.margem??0)/2});
   }
   const aval=criterios.filter(c=>c.nivel!=='semdado');
   // um erro importante não pode se esconder atrás de vários acertos: cada um limita a nota em 25 pontos

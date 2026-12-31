@@ -157,7 +157,7 @@ async function rodar(e,arquivo){
 }
 function telaResultado(a){
   const e=porId(a.ex),r=a.r,cor=ordemCorrecao(r.criterios),manter=r.criterios.filter(c=>c.nivel==='bom'),sem=r.criterios.filter(c=>c.nivel==='semdado'),desc=e.comeca==='descida';
-  const item=(c,i)=>`<div class="crit"><div class="cab"><b>${i?i+'. ':''}${c.nome}</b><span class="sel ${c.nivel}">${ROT[c.nivel]} · ${val(c)}</span></div><p>${esc(c.texto)}</p><small class="m">Alvo: ${c.alvo} · ${BASE[c.base]}</small></div>`;
+  const item=(c,i)=>`<div class="crit"><div class="cab"><b>${i?i+'. ':''}${c.nome}</b><span class="sel ${c.nivel}">${ROT[c.nivel]} · ${val(c)}</span></div><p>${esc(c.texto)}</p>${c.limite?'<p class="p m">No limite: a diferença para a faixa ideal é menor que o erro da câmera.</p>':''}<small class="m">Alvo: ${c.alvo} · ${BASE[c.base]}</small></div>`;
   mostrar(`<button class="volta" data-ex="${e.id}">‹ ${e.nome}</button><h1>${e.nome}</h1><p class="m">${data(a.quando)} · ${r.resumo.reps} repetições</p>
   <div class="card topo"><span class="nota">${r.nota}</span><div><b>de 100</b><br><span class="p">Confiança da leitura: <b>${r.confianca}</b></span><br><span class="p">Sinais de contração: <b>${r.contracao}</b> <span class="m">(estimativa)</span></span></div></div>
   ${r.avisos.length?`<div class="card alerta p">${r.avisos.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}${e.alerta?`<div class="card alerta p">${e.alerta}</div>`:''}
@@ -165,14 +165,16 @@ function telaResultado(a){
   <h2>Corrigir, em ordem de prioridade</h2><div class="card">${cor.length?cor.map((c,i)=>item(c,i+1)).join(''):'Nada a corrigir nesta série.'}</div>
   <h2>Manter</h2><div class="card">${manter.length?manter.map(c=>item(c)).join(''):'Nenhum ponto na faixa ideal ainda.'}</div>
   ${sem.length?`<p class="m p">Sem leitura neste vídeo: ${sem.map(c=>c.nome).join(', ')}.</p>`:''}
-  <h2>Imagens</h2>${sessao?.id===a.id?`<div class="player"><video id="vd" src="${sessao.url}" playsinline muted loop controls></video><canvas id="cv"></canvas></div><p class="m p">O vídeo só fica disponível agora: ele não é salvo.</p>`:''}
+  <h2>Imagens</h2>${sessao?.id===a.id?`<div class="player"><video id="vd" src="${sessao.url}" poster="${a.fotos.inicio}" preload="auto" playsinline muted loop controls></video><canvas id="cv"></canvas></div><p class="m p">O vídeo só fica disponível agora: ele não é salvo.</p>`:''}
   <div class="fotos"><figure><img src="${a.fotos.inicio}" alt="Posição inicial"><figcaption>Início</figcaption></figure><figure><img src="${a.fotos.pico}" alt="Final do movimento"><figcaption>${desc?'Ponto mais baixo':'Final do movimento'}</figcaption></figure></div>
   <h2>Repetição por repetição</h2><div class="card"><table><thead><tr><th>Nº</th><th>${desc?'Descida':'Força'}</th><th>Pausa</th><th>${desc?'Subida':'Volta'}</th><th>Amplitude</th></tr></thead><tbody>${r.reps.map(x=>`<tr><td>${+x.n}</td><td>${num(desc?x.exc:x.conc,1)} s</td><td>${num(x.pausa,1)} s</td><td>${num(desc?x.conc:x.exc,1)} s</td><td>${num(x.amp)}°</td></tr>`).join('')}</tbody></table>
   ${Number.isFinite(r.perdaVel)&&r.perdaVel>=10?`<p class="m p">A fase de força ficou ${r.perdaVel}% mais lenta no fim, sinal normal de cansaço.</p>`:''}</div>
   <button class="larga" data-del="${a.id}">Apagar esta avaliação</button>`,'avaliar');
-  const v=$('#vd');if(v){v.addEventListener('loadedmetadata',()=>{v.currentTime=r.reps[0].tIni},{once:true});const c=$('#cv'),x=c.getContext('2d'),corpo=sessao.corpo;let vivo=true;
+  const v=$('#vd');if(v){const c=$('#cv'),x=c.getContext('2d'),corpo=sessao.corpo;let vivo=true,tq=null;
+    // No iPhone, currentTime pode ficar parado durante a reprodução: usa a hora do quadro que está mesmo na tela.
+    const temQuadro='requestVideoFrameCallback' in v,quadro=(_,m)=>{tq=m.mediaTime;if(v.isConnected)v.requestVideoFrameCallback(quadro)};if(temQuadro)v.requestVideoFrameCallback(quadro);
     const pinta=()=>{if(!v.isConnected){vivo=false;return}const w=v.clientWidth,h=v.clientHeight,d=devicePixelRatio||1;if(c.width!==w*d||c.height!==h*d){c.width=w*d;c.height=h*d}
-      const e=Math.min(w/corpo.w,h/corpo.h)*d;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.translate((c.width-corpo.w*e)/2,(c.height-corpo.h*e)/2);k0=e;desenhar(x,quadroEm(corpo,v.currentTime),d*.8,r.lado);if(vivo)requestAnimationFrame(pinta)};pinta()}
+      const e=Math.min(w/corpo.w,h/corpo.h)*d;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.translate((c.width-corpo.w*e)/2,(c.height-corpo.h*e)/2);k0=e;const agora=temQuadro?tq:v.currentTime;if(agora!==null&&(temQuadro||v.played.length))desenhar(x,quadroEm(corpo,agora),d*.8,r.lado);if(vivo)requestAnimationFrame(pinta)};pinta()}
 }
 
 // ---- relatório semanal ----

@@ -1,5 +1,5 @@
 // Offline. App: busca a versão nova e usa a guardada se estiver sem internet. Leitor de movimento (pesado): guardado uma vez.
-const APP='execucao-app-v1',LEITOR='execucao-leitor-0.10.21';
+const APP='execucao-app-v2',LEITOR='execucao-leitor-0.10.21';
 const FILES=['./','index.html','estilo.css','app.js','motor.js','exercicios.js','planilha.js','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('execucao-')&&k!==APP&&k!==LEITOR).map(k=>caches.delete(k)))));self.clients.claim()});
