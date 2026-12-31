@@ -1,5 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Meu Treino</title>
+<meta name="claude:search" content="Aplicativo de treino em português, preto e verde neon, com três abas. Treinos: checklist de séries, cargas e cronômetro de descanso. Saúde: calorias e macros por foto do prato, pergunta ao Claude, água e peso. Evolução: corpo 3D, medidas e gráficos. Diário de musculação e contador de calorias.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#09090a">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -535,16 +536,16 @@ const MUSC_NOME={peito:'Peito',triceps:'Tríceps',biceps:'Bíceps',ombro:'Ombros
 const META_REPS=12, PASSO=5, GOLD='#3dff74';
 
 // ================= ARMAZENAMENTO =================
-const KEY='meu-treino-v3';
+const KEY='meu-treino-v3',noClaude=!!(window.claude&&window.claude.use);
 function load(){try{const s=localStorage.getItem(KEY);if(s)return JSON.parse(s)}catch(e){}return null}
-let db=null,saveT=0,flushing=false,again=false;const sent={};
+let db=null,pronto=false,saveT=0,flushing=false,again=false;const sent={};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}if(window.bakDue)bakDue();clearTimeout(saveT);saveT=setTimeout(flush,600)}
 function setSync(cls,t){const el=$('#sync');el.className='sync '+cls;$('#syncT').textContent=t}
 function outgoing(){const o=[['treino/plano',{plan:state.plan}],['treino/metas',{metas:state.metas}]];
   for(const k in state.logs)o.push(['semanas/'+k,{logs:state.logs[k]}]);
   for(const m in state.saude)o.push(['saude/'+m,{dias:state.saude[m]}]);return o}
 async function flush(){
-  if(!db)return;if(flushing){again=true;return}flushing=true;
+  if(!db||!pronto)return;if(flushing){again=true;return}flushing=true;
   try{let wrote=false;
     for(const [path,body] of outgoing()){const j=JSON.stringify(body);if(sent[path]!==j){if(!wrote)setSync('saving','Salvando…');wrote=true;
       await db.doc(path).set(JSON.parse(j));sent[path]=j}}
@@ -558,13 +559,13 @@ function applyRemote(path,body,get,put){const j=JSON.stringify(body),loc=JSON.st
   const pending=path in sent&&sent[path]!==loc;let ch=false;
   if(j!==loc&&!pending){put(JSON.parse(j));ch=true}sent[path]=j;return ch}
 function connect(){
-  const c=window.claude;if(!c||!c.use){setSync('','Salvo neste aparelho');return}
+  const c=window.claude;if(!noClaude){setSync('','Salvo neste aparelho');return}
   const fail=()=>{clearTimeout(timer);setSync('err','Sem conexão: salvando neste aparelho')};
   const timer=setTimeout(()=>setSync('err','Sem conexão: salvando neste aparelho'),10000);
   c.use('db').then(d=>{
     if(!d){clearTimeout(timer);setSync('','Salvo neste aparelho');return}
     db=d;const got={};const need=['plano','metas','semanas','saude'];
-    const ready=k=>{got[k]=1;if(need.every(n=>got[n])){clearTimeout(timer);setSync('ok','Salvo');flush()}};
+    const ready=k=>{got[k]=1;if(need.every(n=>got[n])){clearTimeout(timer);pronto=true;setSync('ok','Salvo');flush()}};
     const changed=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}remoteRender()};
     db.doc('treino/plano').onSnapshot(sn=>{const b=sn.exists&&sn.data();
       if(b&&Array.isArray(b.plan)&&applyRemote('treino/plano',{plan:b.plan},()=>({plan:state.plan}),v=>state.plan=v.plan))changed();
@@ -873,7 +874,7 @@ function renderSaude(){
    <div class="scard"><h3>Pergunte ao Claude</h3><div class="sub">Ele responde com base nas suas metas e no que você registrou neste dia.</div>
      ${ui.resp&&ui.resp.k===k?`<p class="resp" aria-live="polite">${esc(ui.resp.t)}</p>`:''}
      <form class="perg" id="pergF"><input id="pergI" maxlength="400" value="${esc(ui.perg)}" placeholder="O que janto para bater a proteína?" aria-label="Sua pergunta"><button ${ui.pergBusy?'disabled':''}>${ui.pergBusy?'…':'Enviar'}</button></form>
-     ${iaClaude?'':`<button class="linkb" data-s-act="chave">${temChave()?'Trocar ou apagar a chave da IA':'Ativar a análise por IA'}</button>`}
+     ${noClaude?'':`<button class="linkb" data-s-act="chave">${temChave()?'Trocar ou apagar a chave da IA':'Ativar a análise por IA'}</button>`}
    </div>
    <div class="scard"><h3>Últimos 7 dias</h3><div class="sub">Calorias por dia. Toque para abrir o dia.</div>
      <div class="d7">${[0,1,2,3,4,5,6].map(i=>{const dk=addDays(TODAY,-i),v=sumMeals(dia(dk),'kcal');
@@ -943,15 +944,16 @@ function refDaHora(){const h=new Date().getHours();return h<9?'cafe':h<11?'lm':h
 const CHAVE='mt-chave-ia';let iaClaude=null;
 function chave(){try{return localStorage.getItem(CHAVE)||''}catch(e){return ''}}
 function temChave(){return !!chave()}
-if(window.claude&&window.claude.use)window.claude.use('sample').then(s=>{if(s){iaClaude=s;if(ui.sec==='saude')remoteRender()}}).catch(()=>{});
+const iaP=noClaude?window.claude.use('sample').then(s=>{if(s){iaClaude=s;if(ui.sec==='saude')remoteRender()}}).catch(()=>{}):null;
 class ErroIA extends Error{}
 async function chamarIA({sistema,texto,foto,schema,signal}){
-  if(iaClaude){
-    const op={signal};
+  if(noClaude){
+    await iaP;if(!iaClaude)throw new ErroIA('A análise não está disponível aqui. Abra o app no Claude, com a sua conta conectada.');
+    const op={signal,cache:false};
     if(foto){if(!(await iaClaude.limits()).images)throw new ErroIA('Aqui o Claude não está aceitando fotos. Descreva o prato no campo de texto.');op.images=[new Blob([Uint8Array.from(atob(foto.split(',')[1]),c=>c.charCodeAt(0))],{type:'image/jpeg'})]}
     const p=sistema+'\n\n'+texto+(schema?'\n\nResponda só com JSON neste esquema: '+JSON.stringify(schema):'');
     try{return schema?await iaClaude.json(p,op):(await iaClaude(p,op)).text}
-    catch(e){if(e.name==='AbortError')throw e;throw new ErroIA(e.code==='rate_limited'?'Muitos pedidos seguidos. Espere um pouco e tente de novo.':'O Claude não respondeu. Tente de novo.')}
+    catch(e){if(e.name==='AbortError')throw e;if(e instanceof ErroIA)throw e;throw new ErroIA({rate_limited:e.reason==='usage_limit'?'Você chegou ao limite de uso do seu plano do Claude. Tente mais tarde.':'Muitos pedidos seguidos. Espere um pouco e tente de novo.',not_granted:'O app ainda não tem permissão para usar o Claude. Feche, abra de novo e toque em permitir.',session_expired:'Entre de novo na sua conta do Claude.',image_rejected:'O Claude não aceitou essa foto. Tente outra.'}[e.code]||'O Claude não respondeu. Tente de novo.')}
   }
   const corpo={model:'claude-opus-5-6',max_tokens:16000,fallbacks:'default',system:sistema,output_config:{effort:'medium'},
     messages:[{role:'user',content:[...(foto?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:foto.split(',')[1]}}]:[]),{type:'text',text:texto}]}]};
@@ -1040,9 +1042,9 @@ function drawPrato(){const p=prato,sh=$('#pSheet'),busy=!!p.ab,jaLeu=p.itens.som
 }
 async function analisar(){const p=prato;if(!p||p.ab)return;
   if(!p.foto&&!p.obs.trim()){p.erro='Tire uma foto ou descreva o prato.';drawPrato();return}
-  if(!iaClaude&&!temChave()){openChave(()=>{if(prato===p)analisar()});return}
+  if(!noClaude&&!temChave()){openChave(()=>{if(prato===p)analisar()});return}
   if(!p.lote)p.lote=1;
-  const ab=p.ab=new AbortController(),tm=setTimeout(()=>{ab.lento=true;ab.abort()},120000);p.erro='';p.aviso='';drawPrato();
+  const ab=p.ab=new AbortController(),tm=noClaude?0:setTimeout(()=>{ab.lento=true;ab.abort()},120000);p.erro='';p.aviso='';drawPrato();
   try{
     const r=await chamarIA({sistema:P_SIS,foto:p.foto,schema:P_SCHEMA,signal:ab.signal,texto:(p.foto?'Analise o prato da foto.':'Não há foto. Estime pela descrição.')+(p.obs.trim()?'\nDescrição da pessoa: '+p.obs.trim():'')});
     if(prato!==p||p.ab!==ab)return;
@@ -1076,10 +1078,10 @@ $('#pSheet').addEventListener('click',e=>{const b=e.target.closest('button');if(
 $('#secSaude').addEventListener('input',e=>{if(e.target.id==='pergI')ui.perg=e.target.value});
 $('#secSaude').addEventListener('submit',e=>{e.preventDefault();perguntar()});
 async function perguntar(){const q=(ui.perg||'').trim(),k=ui.date;if(!q||ui.pergBusy)return;
-  if(!iaClaude&&!temChave()){openChave(perguntar);return}
+  if(!noClaude&&!temChave()){openChave(perguntar);return}
   const d=dia(k)||{},M=state.metas,mm=metasMacro(),l=['kcal','prot','carb','gord'].map(f=>`${f}: ${Math.round(sumMeals(d,f))} de ${f==='kcal'?M.kcal:mm[f]}`).join('; ');
   const ref=REFEICOES.map(r=>{const m=d.ref&&d.ref[r.id];return m&&(m.ok||temRef(m))?`${r.n}: ${m.txt||'feita, sem detalhes'}${num(m.kcal)?` (${Math.round(m.kcal)} kcal)`:''}`:`${r.n}: sem registro`}).join('\n');
-  const ab=new AbortController(),tm=setTimeout(()=>ab.abort(),120000);ui.pergBusy=true;render();
+  const ab=new AbortController(),tm=noClaude?0:setTimeout(()=>ab.abort(),120000);ui.pergBusy=true;render();
   try{const t=await chamarIA({signal:ab.signal,sistema:'Você ajuda com a alimentação do dia de quem treina musculação. Use só os números informados; refeição sem registro pode não ter acontecido ainda. Responda em português do Brasil, em até 80 palavras, texto simples sem markdown, com porções em gramas e macros aproximados quando sugerir comida.',
       texto:`Dia ${k}${k===TODAY?', agora são '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):''}.\nConsumido e meta (kcal e gramas): ${l}\nRefeições:\n${ref}\n\nPergunta: ${q}`});
     ui.resp={k,t:t.trim()};ui.perg=''}
@@ -1229,12 +1231,15 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeMod
 const BAK_KEY='mt-ultimo-backup';
 function lastBak(){try{return localStorage.getItem(BAK_KEY)}catch(e){return null}}
 function hasData(){return Object.keys(state.logs||{}).length||Object.keys(state.saude||{}).length}
-window.bakDue=bakDue;function bakDue(){const l=lastBak();$('#bkpBtn').classList.toggle('due',!!hasData()&&(!l||Date.now()-new Date(l)>7*864e5))}
+window.bakDue=bakDue;function bakDue(){const l=lastBak();$('#bkpBtn').classList.toggle('due',!noClaude&&!!hasData()&&(!l||Date.now()-new Date(l)>7*864e5))}
 function fmtBak(iso){const d=new Date(iso);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
 function markBak(){try{localStorage.setItem(BAK_KEY,new Date().toISOString())}catch(e){}bakDue()}
 async function exportBak(){
   const hoje=new Date(),nome=`meu-treino-backup-${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,'0')}-${String(hoje.getDate()).padStart(2,'0')}.json`;
   const txt=JSON.stringify({app:'meu-treino',versao:1,criado:hoje.toISOString(),dados:state},null,1);
+  if(noClaude){const dl=await window.claude.use('downloads');
+    if(!dl){toast('Não dá para salvar arquivo aqui');return}
+    try{await dl.save({filename:nome,data:txt});markBak();closeModal();toast('Backup salvo ✅')}catch(e){if(e.code!=='declined')toast('Não consegui salvar o arquivo')}return}
   const file=new File([txt],nome,{type:'application/json'});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file],title:'Backup Meu Treino'});markBak();closeModal();toast('Backup salvo ✅')}
@@ -1244,6 +1249,7 @@ async function exportBak(){
 function downloadBak(file){const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(u),4000);markBak();closeModal();toast('Backup baixado ✅')}
 function importBak(f){
+  if(db&&!pronto){toast('Espere os dados carregarem e tente de novo');return}
   const r=new FileReader();r.onload=()=>{let o;try{o=JSON.parse(r.result)}catch(e){o=null}
     if(o&&o.app==='meu-treino'&&o.medidas&&typeof o.medidas==='object'){closeModal();juntaMedidas(o);return}
     const d=o&&(o.dados||o);
@@ -1256,7 +1262,7 @@ function importBak(f){
 }
 function openBackup(){
   const l=lastBak();$('#mTitle').textContent='Backup dos seus dados';
-  $('#mBody').innerHTML=`<p>Seus treinos ficam salvos só neste aparelho. Salve um backup de vez em quando (no Drive, no WhatsApp ou nos Arquivos) para não perder nada se trocar de celular.</p>
+  $('#mBody').innerHTML=`<p>${noClaude?'Seus dados ficam salvos na sua conta do Claude e aparecem em qualquer aparelho seu. Para trazer os dados do app antigo, salve o backup lá e toque em Restaurar aqui.':'Seus treinos ficam salvos só neste aparelho. Salve um backup de vez em quando (no Drive, no WhatsApp ou nos Arquivos) para não perder nada se trocar de celular.'}</p>
     <p style="font-size:13px">${l?'Último backup: <b style="color:var(--ink)">'+fmtBak(l)+'</b>':'Você ainda não fez nenhum backup.'}</p>
     <button type="button" class="bbtn pri" id="bkSave">⬇️ Salvar backup</button>
     <button type="button" class="bbtn" id="bkLoad">⬆️ Restaurar backup</button>
@@ -1330,5 +1336,5 @@ connect();bakDue();
 (()=>{const map={2:'A',4:'B',5:'C',6:'D'};const t=map[new Date().getDay()];if(t)ui.day=t})();
 render();
 </script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<script>if(!window.claude&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body></html>
