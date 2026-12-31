@@ -26,6 +26,7 @@ const contracaoPadrao=(estavel,limite,pico)=>c=>{
   const p=pico(c),e=c.var(estavel),ex=c.med(r=>r.exc),pa=c.med(r=>r.pausa);
   return [Number.isFinite(p)?p>0:null,Number.isFinite(e)?e<=limite:null,Number.isFinite(ex)?ex>=1.5:null,Number.isFinite(pa)?pa>=.3:null];
 };
+// conferido: a leitura já foi comparada com vídeo real do exercício; sem isso, o app avisa que está em teste.
 export const EXERCICIOS=[
 {id:'extensora',nome:'Cadeira extensora',tipo:'Máquina',musculo:'Quadríceps',vista:'lado',usa:['qua','joe','tor'],sinal:'joelho',minAmp:25,comeca:'subida',
  camera:{lado:'De lado, no lado em que a máquina tapa menos a perna',altura:'Na altura do joelho',distancia:'2 a 3 metros',quadro:'Do ombro ao pé, o tempo todo'},
@@ -57,7 +58,7 @@ export const EXERCICIOS=[
    texto:{bom:'Quadril e pernas parados: o ombro faz o trabalho.',atencao:'Há um pequeno impulso das pernas. Firme o abdome e os pés.',corrigir:'Você usa as pernas para jogar o peso. Reduza a carga.'}},
   ...ritmo()],
  contracao:contracaoPadrao('impulso',7,c=>c.em('abd','pico')-72)},
-{id:'triceps',nome:'Tríceps corda',tipo:'Polia',musculo:'Tríceps',vista:'lado',usa:['ombro','cot','pun','qua'],sinal:'cotovelo',minAmp:25,comeca:'subida',
+{id:'triceps',nome:'Tríceps corda',conferido:true,tipo:'Polia',musculo:'Tríceps',vista:'lado',usa:['ombro','cot','pun','qua'],sinal:'cotovelo',minAmp:25,comeca:'subida',
  camera:{lado:'Exatamente de lado para você',altura:'Na altura do cotovelo',distancia:'2 a 3 metros',quadro:'Da cabeça ao joelho'},
  dicas:['Cotovelo ao lado do tronco, sem avançar.','Estique até o fim, sem bater o cotovelo.','Volte devagar até o antebraço passar da horizontal.'],
  naoVe:['Abertura da corda no final','Diferença entre os braços (um tapa o outro)'],fontes:['ace','rom2'],

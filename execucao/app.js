@@ -102,6 +102,11 @@ function ritmo(r,e){
 const foco=a=>`style="object-position:${Math.round((Number.isFinite(a.foco)?a.foco:.5)*100)}% 30%"`;
 const cabeca=(t,resto='',volta='')=>`<header class="cabeca">${volta}<h1>${t}</h1>${resto}</header>`;
 const vazio=(img,t,p,b='')=>`<div class="vazio"><img src="img/${img}.webp" alt="" class="${img}"><h2>${t}</h2><p>${p}</p>${b}</div>`;
+const kg=v=>num(v,v%1?1:0)+' kg',temCarga=a=>Number.isFinite(a?.carga);
+const TESTE='Leitura em teste: este exercício ainda não foi conferido com vídeo real. Use a nota só como referência.';
+// lembrete de backup: a cada 5 avaliações novas desde o último backup (ou desde o último "Agora não")
+const CHAVE='execucao-backup-em',marcarBackup=()=>{try{localStorage.setItem(CHAVE,Date.now())}catch{}},semBackup=l=>{let t=0;try{t=+localStorage.getItem(CHAVE)||0}catch{}return l.filter(a=>a.quando>t).length};
+const salvarBackup=async l=>{if(await entregar(new File([JSON.stringify({app:'execucao',v:1,analises:l.map(({loop,...a})=>a)})],`execucao-backup-${new Date().toISOString().slice(0,10)}.json`,{type:'application/json'}))){marcarBackup();return true}};
 const avaliadoEm=a=>a.quando>=inicioSemana(Date.now())?'Avaliado nesta semana':`Avaliado em ${data(a.quando)}`;
 
 // ---- telas ----
@@ -114,14 +119,16 @@ const TELAS={
   async avaliar(){
     const l=await todas(),ult=Object.fromEntries(l.map(a=>[a.ex,a])),u=l.at(-1),e=u&&porId(u.ex);
     mostrar(`${u?`<button class="destaque" data-ver="${u.id}"><img class="fundo ${u.fotos.capa?'':'pb'}" src="${u.fotos.capa||u.fotos.pico}" alt="" ${foco(u)}><span class="texto"><small>${avaliadoEm(u)}</small><span class="par"><b>${e.nome}</b><span class="nota">${u.r.nota}</span></span>${regua(u.r.nota,{h:30,rot:true})}</span></button>`:cabeca('Escolha o exercício','<p>Veja como gravar, envie o vídeo da série e receba a nota com o que melhorar.</p>')}
-    <div class="corpo ${u?'junto':''}">${EXERCICIOS.filter(x=>x.id!==u?.ex).map(x=>{const a=ult[x.id];return `<button class="ex" ${a?`data-ver="${a.id}"`:`data-ex="${x.id}"`}><img src="img/ex-${x.id}.webp" alt=""><span><b>${x.nome}</b><small>${a?avaliadoEm(a):x.tipo}</small>${a?`<span class="nota">${a.r.nota}</span>`:''}${regua(a?a.r.nota:null,{h:20})}</span></button>`}).join('')}
+    <div class="corpo ${u?'junto':''}">${EXERCICIOS.filter(x=>x.id!==u?.ex).map(x=>{const a=ult[x.id];return `<button class="ex" ${a?`data-ver="${a.id}"`:`data-ex="${x.id}"`}><img src="img/ex-${x.id}.webp" alt=""><span><b>${x.nome}</b><small>${a?avaliadoEm(a):x.tipo}${x.conferido?'':', em teste'}</small>${a?`<span class="nota">${a.r.nota}</span>`:''}${regua(a?a.r.nota:null,{h:20})}</span></button>`}).join('')}
     <p class="m p">São 4 exercícios por enquanto. Os outros entram depois que a leitura destes for conferida com vídeos seus.</p></div>`,'avaliar',u?'com-foto':'');
+    const nb=semBackup(l);if(nb>=5){$('.corpo').insertAdjacentHTML('afterbegin',`<div class="card" id="lembrete"><b>Salve um backup</b><p>${nb} avaliações estão só neste celular.</p><div class="linha"><button id="lb1">Salvar</button><button id="lb0">Agora não</button></div></div>`);
+      $('#lb1').onclick=()=>salvarBackup(l).then(ok=>ok&&$('#lembrete')?.remove()).catch(erro);$('#lb0').onclick=()=>{marcarBackup();$('#lembrete').remove()}}
   },
   async semana(sem=inicioSemana(Date.now())){
     const l=await todas(),d=daSemana(l,sem),semanas=[...new Set([inicioSemana(Date.now()),...l.map(a=>inicioSemana(a.quando))])].sort((a,b)=>b-a);
     const tem=EXERCICIOS.filter(e=>d[e.id]),falta=EXERCICIOS.filter(e=>!d[e.id]);
     mostrar(`${cabeca('Semana',`<label class="p">Período<select id="sem">${semanas.map(s=>`<option value="${s}" ${s===sem?'selected':''}>${data(s)} a ${data(maisDias(s,6))}</option>`).join('')}</select></label><p>${tem.length} de ${EXERCICIOS.length} exercícios avaliados.${falta.length&&tem.length?` Faltam: ${falta.map(e=>e.nome).join(', ')}.`:''}</p>`)}<div class="corpo">
-    ${tem.length?tem.map(e=>{const a=d[e.id],r=a.r,c=ordemCorrecao(r.criterios);return `<button class="card sem" data-ver="${a.id}"><span class="par"><b>${e.nome}</b><span class="nota">${r.nota}</span></span>${regua(r.nota,{h:20})}${r.confianca==='baixa'?'<span class="alerta">Leitura pouco confiável: grave de novo antes de mudar algo.</span>':''}
+    ${tem.length?tem.map(e=>{const a=d[e.id],r=a.r,c=ordemCorrecao(r.criterios);return `<button class="card sem" data-ver="${a.id}"><span class="par"><b>${e.nome}</b><span class="nota">${r.nota}</span></span>${temCarga(a)||!e.conferido?`<small class="m">${[temCarga(a)?kg(a.carga):'',e.conferido?'':'leitura em teste'].filter(Boolean).join(', ')}</small>`:''}${regua(r.nota,{h:20})}${r.confianca==='baixa'?'<span class="alerta">Leitura pouco confiável: grave de novo antes de mudar algo.</span>':''}
       <span class="faca">${c.length?c.map((x,i)=>`<span><i>${i+1}</i>${ordem(e.id,x)}</span>`).join(''):'Nada a corrigir. Continue assim.'}</span></button>`}).join('')+'<button class="pri" data-rel="png">Salvar relatório em imagem</button><button class="larga" data-rel="xlsx">Baixar planilha com todas as medidas</button><p class="m p">No iPhone, prefira a imagem: ela vai direto para as Fotos. A planilha é melhor no computador.</p>':vazio('vazio-semana','Nada avaliado nesta semana','Grave uma série e o relatório da semana aparece aqui.','<button class="pri" data-ir="avaliar">Escolher exercício</button>')}</div>`,'semana');
     $('#sem').onchange=ev=>TELAS.semana(+ev.target.value);
     tela.querySelectorAll('[data-rel]').forEach(b=>b.onclick=()=>exportar(b.dataset.rel,sem,d).catch(erro));
@@ -136,6 +143,8 @@ const TELAS={
       corpo=`<div class="linha">${sel('Antes',A)}${sel('Depois',B)}</div>
       <div class="fotos">${[A,B].map((a,i)=>`<figure><img src="${a.fotos.pico}" alt="${i?'Depois':'Antes'}, no ponto final do movimento" ${foco(a)}><figcaption><span>${i?'Depois':'Antes'}</span><b>${a.r.nota}</b></figcaption></figure>`).join('')}</div>
       ${regua(B.r.nota,{h:34,rot:true,antes:A.r.nota})}<p class="p m">${Math.abs(A.r.nota-B.r.nota)<5?'A diferença de nota é pequena: conta como igual.':'Cinza é antes, laranja é depois.'}</p>
+      <ul class="lista"><li><span>Carga</span><b>${temCarga(A)||temCarga(B)?`${temCarga(A)?kg(A.carga):'não informada'} → ${temCarga(B)?kg(B.carga):'não informada'}`:'Não informada'}</b></li></ul>
+      ${temCarga(A)&&temCarga(B)&&B.carga>A.carga&&B.r.nota-A.r.nota<=-5?'<p>A nota caiu com mais carga. Isso é comum: firme a execução neste peso antes de subir de novo.</p>':''}
       ${A.r.confianca==='baixa'||B.r.confianca==='baixa'?'<p class="alerta">Uma das leituras foi pouco confiável. Compare com cuidado.</p>':''}
       <h2>Ponto a ponto</h2><ul class="lista">${B.r.criterios.map(c=>{const o=A.r.criterios.find(x=>x.id===c.id),m=mudou(o,c);return `<li><span>${c.nome}${c.un==='s'&&o&&c.valor!==null?`<small>${val(o)} → ${val(c)}</small>`:''}</span><b class="${m[1]}">${m[0]}</b></li>`}).join('')}</ul>
       <p class="m p">Mudanças menores que o erro da câmera aparecem como “Igual”. Grave sempre da mesma posição e com carga parecida.</p>`}
@@ -149,8 +158,8 @@ const TELAS={
     <h2>Privacidade</h2><p>O vídeo é analisado no aparelho e não é salvo nem enviado. Ficam guardadas só as medidas, as fotos e uma repetição animada da última avaliação de cada exercício.</p>
     <h2>Seus dados</h2><p>${l.length} ${l.length===1?'avaliação guardada':'avaliações guardadas'} neste aparelho. Faça um backup de vez em quando.</p><button class="larga" id="bkp" ${l.length?'':'disabled'}>Salvar backup</button><label class="botao larga">Restaurar backup<input id="rst" type="file" accept=".json,application/json" class="so-leitor"></label>
     <h2>Fontes</h2><p class="m p">Consultadas pelos resumos e trechos publicados, não pelos textos completos.</p><ul class="lista fontes">${Object.values(FONTES).map(f=>`<li><span><a href="${f.u}" target="_blank" rel="noopener noreferrer">${esc(f.t)}</a><small>${esc(f.d)}</small></span></li>`).join('')}</ul></div>`,'sobre');
-    $('#bkp').onclick=()=>entregar(new File([JSON.stringify({app:'execucao',v:1,analises:l.map(({loop,...a})=>a)})],`execucao-backup-${new Date().toISOString().slice(0,10)}.json`,{type:'application/json'})).catch(erro);
-    $('#rst').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(j.app!=='execucao'||!Array.isArray(j.analises))throw 0;const ok=j.analises.filter(valida);for(const a of ok){delete a.loop;const ja=l.find(x=>x.id===a.id);if(ja?.loop)a.loop=ja.loop;if(!foto64(a.fotos.capa))delete a.fotos.capa;if(!curvaOk(a.r.curva))delete a.r.curva;await guardar(a)}avisar(`${ok.length} ${ok.length===1?'avaliação restaurada':'avaliações restauradas'}`);TELAS.sobre()}catch{avisar('Este arquivo não é um backup do Execução')}};
+    $('#bkp').onclick=()=>salvarBackup(l).catch(erro);
+    $('#rst').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(j.app!=='execucao'||!Array.isArray(j.analises))throw 0;const ok=j.analises.filter(valida);for(const a of ok){delete a.loop;const ja=l.find(x=>x.id===a.id);if(ja?.loop)a.loop=ja.loop;if(!foto64(a.fotos.capa))delete a.fotos.capa;if(!curvaOk(a.r.curva))delete a.r.curva;if(!(a.carga>0&&a.carga<1000))delete a.carga;await guardar(a)}avisar(`${ok.length} ${ok.length===1?'avaliação restaurada':'avaliações restauradas'}`);TELAS.sobre()}catch{avisar('Este arquivo não é um backup do Execução')}};
   }
 };
 const curvaOk=c=>c&&Number.isFinite(c.t0)&&c.dt>0&&Array.isArray(c.v)&&c.v.length<3000&&c.v.every(x=>x===null||Number.isFinite(x));
@@ -161,12 +170,13 @@ const daSemana=(l,s)=>{const f=maisDias(s,7),o={};for(const a of l)if(a.quando>=
 const G={corrigir:0,atencao:1,bom:2};
 function mudou(o,c){if(!o||o.valor===null||c.valor===null)return['Sem comparação','semdado'];const d=Math.abs(o.valor-c.valor);if(d<(c.margem??0))return['Igual','semdado'];if(G[c.nivel]>G[o.nivel])return['Melhorou','bom'];if(G[c.nivel]<G[o.nivel])return['Piorou','corrigir'];return['Mudou, mesma faixa','semdado']}
 
-function telaExercicio(id){
-  soltar();const e=porId(id),c=e.camera;
+async function telaExercicio(id){
+  soltar();const e=porId(id),c=e.camera,minha=tarefa,u=(await todas()).filter(a=>a.ex===id&&a.r.confianca!=='baixa').at(-1),f=u&&ordemCorrecao(u.r.criterios)[0];if(tarefa!==minha)return;
   mostrar(`${cabeca(e.nome,'',`<button class="volta" data-ir="avaliar">Exercícios</button>`)}<div class="corpo">
+  ${f?`<div class="card hoje"><small>Hoje, foque em</small><b>${ordem(id,f)}</b><p>${esc(f.texto)}</p>${temCarga(u)?`<small>Última carga: ${kg(u.carga)}</small>`:''}</div>`:''}
   <h2>Onde pôr o celular</h2>${cena(e)}
   <dl><dt>Posição</dt><dd>${c.lado}</dd><dt>Altura</dt><dd>${c.altura}</dd><dt>Distância</dt><dd>${c.distancia}</dd><dt>No quadro</dt><dd>${c.quadro}</dd></dl>
-  <label class="botao pri">Gravar ou escolher vídeo<input id="arq" type="file" accept="video/*" class="so-leitor"></label>
+  ${e.conferido?'':`<p class="alerta">${TESTE}</p>`}<label class="botao pri">Gravar ou escolher vídeo<input id="arq" type="file" accept="video/*" class="so-leitor"></label>
   <h2>Antes de gravar</h2><ul class="lista"><li>Celular apoiado, em pé, sem mexer.</li><li>Uma série de 6 a 12 repetições, até ${MAXSEG} segundos.</li><li>Vídeo normal, sem câmera lenta.</li><li>Só você no quadro, com roupa que mostre as articulações.</li></ul>
   <h2>Como executar</h2><div class="execute"><img src="img/ex-${id}.webp" alt="${e.nome}, com ${e.musculo.toLowerCase()} em laranja"><ul class="lista">${e.dicas.map(d=>`<li>${d}</li>`).join('')}</ul></div><p class="m p">O app não avalia: ${e.naoVe.map(x=>x[0].toLowerCase()+x.slice(1)).join('; ')}.</p></div>`,'avaliar');
   $('#arq').onchange=ev=>ev.target.files[0]&&rodar(e,ev.target.files[0]);
@@ -214,6 +224,8 @@ function telaResultado(a){
   ${baixa?'<h1>Grave de novo para confirmar</h1><p>A leitura deste vídeo foi pouco confiável. Não mude nada ainda: ajuste o celular e repita.</p>':p?`<h1>${ordem(e.id,p)}</h1><p>${esc(p.texto)}</p>`:'<h1>Execução no ponto</h1><p>Nada a corrigir nesta série. Repita assim na próxima.</p>'}
   ${ritmo(r,e)}</div></section>
   <div class="corpo escuro">
+  <label class="carga"><span>Carga desta série<small>Opcional. Deixa a comparação justa.</small></span><span class="campo"><input id="carga" inputmode="decimal" autocomplete="off" maxlength="6" value="${temCarga(a)?String(a.carga).replace('.',','):''}">kg</span></label>
+  ${e.conferido?'':`<p class="alerta">${TESTE}</p>`}
   ${r.avisos.length?`<div class="alerta">${r.avisos.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}
   ${(baixa?cor:cor.slice(1)).length?`<h2>${baixa?'O que apareceu neste vídeo':'Depois, melhore também'}</h2><ol class="passos">${(baixa?cor:cor.slice(1)).map(c=>`<li><b>${ordem(e.id,c)}</b><p>${esc(c.texto)}</p></li>`).join('')}</ol>`:''}
   ${aperte&&!baixa?`<h2>Para contrair melhor</h2><p>${aperte}</p>`:''}
@@ -222,6 +234,9 @@ function telaResultado(a){
   ${sem.length?`<p class="m p">Sem leitura neste vídeo: ${sem.map(c=>c.nome.toLowerCase()).join(', ')}.</p>`:''}
   ${Number.isFinite(r.perdaVel)&&r.perdaVel>=25?`<p class="m p">A fase de força ficou ${r.perdaVel}% mais lenta no fim, sinal normal de cansaço.</p>`:''}
   <button class="pri" data-ex="${e.id}">Gravar nova série</button><button class="larga" data-del="${a.id}">Apagar esta avaliação</button></div>`,'avaliar','escuro');
+  $('#carga').onchange=async ev=>{const t=ev.target.value.trim(),v=Math.round(parseFloat(t.replace(',','.'))*10)/10;
+    if(t&&!(/^\d+([.,]\d+)?$/.test(t)&&v>0&&v<1000)){avisar('Digite a carga em kg, só o número');return}
+    if(t)a.carga=v;else delete a.carga;try{await guardar(a);avisar(t?'Carga salva':'Carga removida')}catch(x){erro(x)}};
   const palco=$('.palco'),bt=$('#tocar'),c=$('#cv');if($('#cheio'))$('#cheio').onclick=ev=>{const s=palco.classList.toggle('cheio');ev.target.textContent=s?'Ver com texto':'Ver sem texto';scrollTo(0,0)};
   const rotulo=t=>{if(bt)bt.textContent=t?'Pausar':'Tocar'};
   const v=$('#vd');if(v){const x=c.getContext('2d'),corpo=sessao.corpo,esc2=Math.min(2,1440/Math.max(corpo.w,corpo.h));let tq=null,tocou=false;c.width=corpo.w*esc2;c.height=corpo.h*esc2; // mesma proporção do vídeo: o recorte da tela é igual nos dois
@@ -235,8 +250,8 @@ function telaResultado(a){
 
 // ---- relatório semanal ----
 async function entregar(f){
-  if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
-  const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=f.name;l.click();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false}}
+  const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=f.name;l.click();setTimeout(()=>URL.revokeObjectURL(u),60000);return true;
 }
 async function exportar(tipo,sem,d){
   const nome=`execucao-semana-${new Date(sem-new Date(sem).getTimezoneOffset()*6e4).toISOString().slice(0,10)}`;
@@ -245,15 +260,15 @@ async function exportar(tipo,sem,d){
 }
 function abasSemana(sem,d){
   const per=`${data(sem)} a ${data(maisDias(sem,6))}`,cab=l=>l.map(v=>({v,s:S.cab})),r1=v=>Number.isFinite(v)?Math.round(v*10)/10:null;
-  const res=[[{v:`Execução: semana de ${per}`,s:S.titulo}],cab(['Exercício','Data','Nota','Confiança','Corrigir (em ordem)','Manter','Sinais de contração (estimativa)','Fase de força (s)','Pausa (s)','Fase de descida ou volta (s)'])];
+  const res=[[{v:`Execução: semana de ${per}`,s:S.titulo}],cab(['Exercício','Data','Nota','Confiança','Corrigir (em ordem)','Manter','Sinais de contração (estimativa)','Fase de força (s)','Pausa (s)','Fase de descida ou volta (s)','Carga (kg)','Leitura'])];
   const pts=[cab(['Exercício','Ponto avaliado','Situação','Medida','Unidade','Alvo','O que fazer','Base'])],rep=[cab(['Exercício','Repetição','Fase de força (s)','Pausa (s)','Fase de descida ou volta (s)','Amplitude (°)'])];
-  for(const e of EXERCICIOS){const a=d[e.id];if(!a){res.push([e.nome,'Não avaliado nesta semana',null,null,null,null,null,null,null,null]);continue}
+  for(const e of EXERCICIOS){const a=d[e.id];if(!a){res.push([e.nome,'Não avaliado nesta semana',null,null,null,null,null,null,null,null,null,null]);continue}
     const r=a.r,c=ordemCorrecao(r.criterios),b=r.criterios.filter(x=>x.nivel==='bom');
-    res.push([e.nome,data(a.quando),{v:r.nota,s:S.nota},r.confianca,{v:c.map((x,i)=>`${i+1}. ${x.nome}: ${x.texto}`).join('\n')||'Nada a corrigir',s:c.some(x=>x.nivel==='corrigir')?S.corrigir:c.length?S.atencao:S.bom},{v:b.map(x=>'• '+x.nome).join('\n'),s:S.bom},r.contracao,...['conc','pausa','exc'].map(k=>({v:r1(r.resumo[k]),s:S.num}))]);
+    res.push([e.nome,data(a.quando),{v:r.nota,s:S.nota},r.confianca,{v:c.map((x,i)=>`${i+1}. ${x.nome}: ${x.texto}`).join('\n')||'Nada a corrigir',s:c.some(x=>x.nivel==='corrigir')?S.corrigir:c.length?S.atencao:S.bom},{v:b.map(x=>'• '+x.nome).join('\n'),s:S.bom},r.contracao,...['conc','pausa','exc'].map(k=>({v:r1(r.resumo[k]),s:S.num})),temCarga(a)?a.carga:null,e.conferido?'Conferida':'Em teste']);
     for(const x of [...c,...b,...r.criterios.filter(x=>x.nivel==='semdado')])pts.push([e.nome,x.nome,{v:ROT[x.nivel],s:S[x.nivel]??0},x.valor,x.un==='s'?'segundos':x.un==='°'?'graus':x.un.trim(),x.alvo,x.texto,BASE[x.base]]);
     for(const x of r.reps)rep.push([e.nome,x.n,...[x.conc,x.pausa,x.exc].map(v=>({v:r1(v),s:S.num})),Math.round(x.amp)]);
   }
-  return [{nome:'Resumo',cabecalho:2,larguras:[20,13,8,11,62,34,17,12,10,16],linhas:res},{nome:'Pontos',cabecalho:1,larguras:[20,32,13,10,11,30,60,22],linhas:pts},{nome:'Repetições',cabecalho:1,larguras:[20,11,14,10,18,14],linhas:rep}];
+  return [{nome:'Resumo',cabecalho:2,larguras:[20,13,8,11,62,34,17,12,10,16,11,12],linhas:res},{nome:'Pontos',cabecalho:1,larguras:[20,32,13,10,11,30,60,22],linhas:pts},{nome:'Repetições',cabecalho:1,larguras:[20,11,14,10,18,14],linhas:rep}];
 }
 async function imagemSemana(sem,d){
   await Promise.all([400,500,600].map(p=>document.fonts.load(`${p} 30px Geist`))).catch(()=>{});
@@ -264,7 +279,7 @@ async function imagemSemana(sem,d){
     txt('Execução da semana',M,W-2*M,62,'#fff',500);txt(`${data(sem)} a ${data(maisDias(sem,6))}`,M,W-2*M,30,'#b5b4b0');y=300;
     for(const e of EXERCICIOS){const a=d[e.id];if(!a)continue;const r=a.r,cs=ordemCorrecao(r.criterios);y+=30;
       if(pinta){x.font=`500 92px ${F}`;x.fillStyle=ESC;x.textAlign='right';x.fillText(r.nota,W-M,y+12);x.textAlign='left'}
-      txt(e.nome,M,W-2*M-180,46,ESC,500);y+=4;
+      txt(e.nome,M,W-2*M-180,46,ESC,500);const inf=[temCarga(a)?kg(a.carga):'',e.conferido?'':'leitura em teste'].filter(Boolean).join(', ');if(inf)txt(inf,M,W-2*M-180,28,CZ);y+=4;
       if(pinta){const L=W-2*M;for(let i=0;i<=50;i++){const g=i%10===0;x.globalAlpha=g?.95:.42;x.fillStyle=ESC;x.fillRect(M+i/50*(L-2),y+(g?0:22),2,g?46:24)}x.globalAlpha=1;x.fillStyle=LAR;x.fillRect(M+r.nota/100*L-5,y-8,10,62)}y+=100;
       if(r.confianca==='baixa'){txt('Leitura pouco confiável: grave de novo antes de mudar algo.',M,W-2*M,28,'#b83a00',600);y+=8}
       if(cs.length)cs.forEach((k,i)=>{txt(`${i+1}. ${ordem(e.id,k)}`,M,W-2*M,34,'#b83a00',600);txt(k.texto,M,W-2*M,28,ESC);y+=12});else txt('Nada a corrigir. Continue assim.',M,W-2*M,34,ESC,500);
@@ -278,7 +293,7 @@ const erro=e=>{console.error(e);avisar('Algo deu errado: '+(e?.message||e))};
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-ir],[data-ex],[data-ver],[data-del]');if(!b)return;const d=b.dataset;
   try{
-    if(d.ir){soltar();await TELAS[d.ir]()}else if(d.ex)telaExercicio(d.ex);
+    if(d.ir){soltar();await TELAS[d.ir]()}else if(d.ex)await telaExercicio(d.ex);
     else if(d.ver){soltar();const a=(await todas()).find(x=>x.id===d.ver);if(a)telaResultado(a)}
     else if(d.del&&confirm('Apagar esta avaliação? Não dá para desfazer.')){await apagar(d.del);soltar();avisar('Avaliação apagada');await TELAS.avaliar()}
   }catch(e){erro(e)}
