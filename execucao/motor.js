@@ -63,7 +63,10 @@ export function acharReps(t,s,minAmp){
     let p2=k.fim;while(p2>k.p&&s[p2]<topo-fB)p2--;
     // as pontas (5% ou 2,5°) ficam fora do trecho medido; num movimento suave valem mais tempo do que ângulo, então são devolvidas à fase
     const q=(f,x)=>Math.min(.3,.85*Math.acos(1-2*Math.min(.4,f/x))/Math.PI),qA=q(fA,a),qB=q(fB,b);
-    const f1=(t[p1]-t[ini])/(1-2*qA),f2=(t[fim]-t[p2])/(1-2*qB),pausa=Math.max(0,t[p2]-t[p1]-qA*f1-qB*f2);
+    // instante exato em que cruza o nível, entre um quadro e o próximo
+    const cruza=(i,j,y)=>{const d=s[j]-s[i];return !d||!Number.isFinite(d)?t[i]:t[i]+(t[j]-t[i])*Math.max(0,Math.min(1,(y-s[i])/d))};
+    const T0=cruza(ini,Math.min(ini+1,n-1),vA+fA),T1=cruza(Math.max(0,p1-1),p1,topo-fA),T2=cruza(p2,Math.min(p2+1,n-1),topo-fB),T3=cruza(Math.max(0,fim-1),fim,vB+fB);
+    const f1=(T1-T0)/(1-2*qA),f2=(T3-T2)/(1-2*qB),pausa=Math.max(0,T2-T1-qA*f1-qB*f2);
     reps.push({ini,p1,pico:k.p,p2,fim,amp:Math.min(a,b),fase1:f1,pausa,fase2:f2,total:f1+pausa+f2});
   });
   const med=mediana(reps.map(r=>r.amp));
@@ -122,7 +125,25 @@ function coerencia(quadros,ex,lado){
 const variacao=(s,a,b)=>{const v=s.slice(a,b+1).filter(Number.isFinite);return v.length<3?NaN:pct(v,.95)-pct(v,.05)};
 const valorEm=(s,i)=>{const v=s.slice(Math.max(0,i-1),i+2).filter(Number.isFinite);return v.length?mediana(v):NaN};
 
-export const NIVEIS={bom:100,atencao:55,corrigir:0};
+export const NIVEIS={bom:2,atencao:1,corrigir:0};
+export const VERSAO_NOTA=2;
+// Pontos de 0 a 100, sem degraus: 100 com folga na faixa ideal, 85 no limite dela, 45 no limite do aceitável, e daí até 0.
+// Assim uma oscilação pequena da leitura muda pouco a nota.
+export function pontos(v,r){
+  const lado=(d,larg)=>{const folga=(r.margem??0)/2; // d: quanto passou do limite ideal (negativo = dentro)
+    if(d<=0)return folga?Math.min(100,85+15*-d/folga):100;
+    return d<=larg?85-40*d/larg:Math.max(0,45-45*(d-larg)/larg)};
+  const p=[];
+  if(r.bom[0]!==null)p.push(lado(r.bom[0]-v,r.bom[0]-r.atencao[0]));
+  if(r.bom[1]!==null)p.push(lado(v-r.bom[1],r.atencao[1]-r.bom[1]));
+  return Math.min(...p);
+}
+// itens: [{v, regra}]. Um erro importante não se esconde atrás de vários acertos: cada um baixa o teto da nota em até 35 pontos.
+export function calcularNota(itens){
+  const l=itens.map(i=>({p:pontos(i.v,i.regra),w:i.regra.peso}));
+  const teto=100-l.filter(x=>x.w>=3&&x.p<85).reduce((a,x)=>a+35*(85-x.p)/85,0);
+  return Math.round(Math.max(0,Math.min(teto,l.reduce((a,x)=>a+x.p*x.w,0)/l.reduce((a,x)=>a+x.w,0))));
+}
 // Regra de faixa: r.bom e r.atencao são [mín,máx]
 export function classificar(v,r){
   if(!Number.isFinite(v))return null;
@@ -154,22 +175,21 @@ export function analisar(quadros,ex){
   ctx.quedaAmp=n>=4?100*(1-media(linhas.slice(-k).map(r=>r.amp))/media(linhas.slice(0,k).map(r=>r.amp))):NaN;
   ctx.perdaVel=n>=4?100*(1-media(linhas.slice(0,k).map(conc2))/media(linhas.slice(-k).map(conc2))):NaN;
   function conc2(r){return r.conc}
-  const criterios=[];
+  const criterios=[],brutos=[];
   for(const r of ex.regras){
-    const v=+r.valor(ctx).toFixed(r.casas??0),nivel=classificar(v,r); // julga o mesmo número que aparece na tela
+    const bruto=r.valor(ctx),v=+bruto.toFixed(r.casas??0),nivel=classificar(v,r); // julga o mesmo número que aparece na tela
     if(!nivel){criterios.push({id:r.id,nome:r.nome,un:r.un,peso:r.peso,nivel:'semdado',valor:null});continue}
+    brutos.push({v:bruto,regra:r});
     const txt=typeof r.texto==='function'?r.texto(v,nivel):r.texto[nivel]||r.texto.corrigir;
     criterios.push({id:r.id,nome:r.nome,un:r.un,peso:r.peso,nivel,valor:v,texto:txt,alvo:r.alvo,base:r.base,fonte:r.fonte,margem:r.margem,
       limite:nivel==='atencao'&&Math.min(...r.bom.filter(x=>x!==null).map(x=>Math.abs(v-x)))<=(r.margem??0)/2});
   }
   const aval=criterios.filter(c=>c.nivel!=='semdado');
-  // um erro importante não pode se esconder atrás de vários acertos: cada um limita a nota em 25 pontos
-  const teto=100-25*aval.filter(c=>c.nivel==='corrigir'&&c.peso>=3).length;
-  const nota=Math.min(Math.max(0,teto),Math.round(aval.reduce((a,c)=>a+NIVEIS[c.nivel]*c.peso,0)/aval.reduce((a,c)=>a+c.peso,0)));
+  const nota=calcularNota(brutos);
   if(aval.length<criterios.length){conf=Math.min(conf,1);avisos.push('Alguns pontos não puderam ser medidos neste vídeo e ficaram fora da nota.')}
   // sinais indiretos de contração
   const sin=ex.contracao(ctx).filter(x=>x!==null),forca=sin.length?sin.filter(Boolean).length/sin.length:NaN;
-  return {ok:true,nota,coerencia:+m.coerencia.toFixed(2),confianca:['baixa','média','alta'][Math.max(0,conf)],avisos,lado:m.lado,criterios,
+  return {ok:true,nota,vNota:VERSAO_NOTA,coerencia:+m.coerencia.toFixed(2),confianca:['baixa','média','alta'][Math.max(0,conf)],avisos,lado:m.lado,criterios,
     contracao:!Number.isFinite(forca)?'sem dado':forca>=.75?'fortes':forca>=.5?'médios':'fracos',
     perdaVel:Number.isFinite(ctx.perdaVel)?Math.round(ctx.perdaVel):null,
     resumo:{reps:n,conc:med(r=>r.conc),exc:med(r=>r.exc),pausa:med(r=>r.pausa),total:med(r=>r.total),amp:med(r=>r.amp)},

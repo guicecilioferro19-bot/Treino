@@ -1,4 +1,4 @@
-import {analisar,ordemCorrecao,P} from './motor.js';
+import {analisar,ordemCorrecao,calcularNota,VERSAO_NOTA,P} from './motor.js';
 import {EXERCICIOS,FONTES,porId} from './exercicios.js';
 import {gerarXlsx,S} from './planilha.js';
 const $=s=>document.querySelector(s),tela=$('#tela');
@@ -12,7 +12,13 @@ function avisar(t){const a=$('#aviso');a.innerHTML=`<span>${esc(t)}</span>`;clea
 // ---- armazenamento no aparelho ----
 let bd;const abrir=()=>bd??=new Promise((ok,no)=>{const r=indexedDB.open('execucao',1);r.onupgradeneeded=()=>r.result.createObjectStore('analises',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>{bd=null;no(r.error)}});
 const op=async(modo,f)=>{const b=await abrir();return new Promise((ok,no)=>{const t=b.transaction('analises',modo),r=f(t.objectStore('analises'));t.oncomplete=()=>ok(r?.result);t.onerror=t.onabort=()=>no(t.error)})};
-const todas=async()=>(await op('readonly',s=>s.getAll())).sort((a,b)=>a.quando-b.quando);
+// avaliações antigas são recalculadas com a fórmula atual, para a comparação ser justa
+function atualizarNota(a){
+  if(a.r.vNota===VERSAO_NOTA)return a;
+  const it=a.r.criterios.map(c=>({v:c.valor,regra:porId(a.ex)?.regras.find(r=>r.id===c.id)})).filter(i=>i.regra&&Number.isFinite(i.v));
+  if(it.length)a.r.nota=calcularNota(it);return a;
+}
+const todas=async()=>(await op('readonly',s=>s.getAll())).map(atualizarNota).sort((a,b)=>a.quando-b.quando);
 const guardar=a=>op('readwrite',s=>s.put(a)),apagar=id=>op('readwrite',s=>s.delete(id));
 
 // ---- leitura do corpo ----
@@ -30,6 +36,11 @@ function irPara(v,t){return new Promise((ok,no)=>{
   if(Math.abs(v.currentTime-t)<.001&&v.readyState>=2)return ok();
   const fim=e=>{clearTimeout(x);v.removeEventListener('seeked',fim);e instanceof Error?no(e):ok()},x=setTimeout(()=>fim(new Error('O vídeo parou de responder. Tente de novo ou use um vídeo mais curto.')),8000);
   v.addEventListener('seeked',fim);v.currentTime=t})}
+// Espera o quadro novo chegar de fato à tela: o Safari às vezes avisa antes, e o quadro lido seria o anterior.
+async function irParaQuadro(v,t){
+  const novo='requestVideoFrameCallback' in v?new Promise(ok=>v.requestVideoFrameCallback(ok)):null;
+  await irPara(v,t);if(novo)await Promise.race([novo,new Promise(r=>setTimeout(r,60))]);
+}
 async function abrirVideo(url){
   const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;
   await new Promise((ok,no)=>{const x=setTimeout(()=>no(new Error('O vídeo demorou demais para abrir.')),30000);v.onloadeddata=()=>{clearTimeout(x);ok()};v.onerror=()=>{clearTimeout(x);no(new Error('Este vídeo não abre neste aparelho. Tente gravar de novo pela câmera.'))};v.load();v.play().then(()=>v.pause()).catch(()=>{})});
@@ -40,10 +51,11 @@ async function abrirVideo(url){
 async function lerCorpo(v,progresso,parou){
   const d=await carregarDetector(),esc=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
   c.width=Math.round(v.videoWidth*esc);c.height=Math.round(v.videoHeight*esc);const x=c.getContext('2d',{willReadFrequently:false}),q=[],n=Math.floor(v.duration*FPS);
+  await d.setOptions({runningMode:'IMAGE'});await d.setOptions({runningMode:'VIDEO'}); // esquece o vídeo anterior
   const base=relogio+1000;
   for(let i=0;i<n;i++){
     if(parou())return null;
-    const t=i/FPS;await irPara(v,t);x.drawImage(v,0,0,c.width,c.height);
+    const t=i/FPS;await irParaQuadro(v,Math.min(v.duration,t+.008));x.drawImage(v,0,0,c.width,c.height); // +8 ms: cai no meio do quadro, nunca na divisa entre dois
     relogio=base+Math.round(t*1000);
     let p=null;d.detectForVideo(c,relogio,r=>{const l=r.landmarks[0];if(l)p=l.map(o=>[+(o.x*c.width).toFixed(1),+(o.y*c.height).toFixed(1),+(o.visibility??1).toFixed(2)])});
     q.push({t,p});if(i%3===0){progresso(i/n);await new Promise(r=>setTimeout(r))}
@@ -59,7 +71,7 @@ function desenhar(x,p,k,lado){
 }
 let k0=1; // escala dos pontos para a tela onde se desenha
 async function foto(v,corpo,t,lado){
-  await irPara(v,t);const c=document.createElement('canvas'),e=Math.min(1,640/Math.max(corpo.w,corpo.h));c.width=corpo.w*e;c.height=corpo.h*e;const x=c.getContext('2d');
+  await irParaQuadro(v,t+.008);const c=document.createElement('canvas'),e=Math.min(1,640/Math.max(corpo.w,corpo.h));c.width=corpo.w*e;c.height=corpo.h*e;const x=c.getContext('2d');
   x.drawImage(v,0,0,c.width,c.height);k0=e;desenhar(x,quadroEm(corpo,t),1,lado);return c.toDataURL('image/jpeg',.72);
 }
 const quadroEm=(corpo,t)=>corpo.quadros[Math.max(0,Math.min(corpo.quadros.length-1,Math.round(t*FPS)))]?.p;
@@ -96,7 +108,7 @@ const TELAS={
     const sel=(nome,x)=>`<label class="m p">${nome}<select data-cmp>${h.map(a=>`<option value="${a.id}" ${a===x?'selected':''}>${data(a.quando)} · nota ${a.r.nota}</option>`).join('')}</select></label>`;
     let corpo='<div class="card">Só há uma avaliação deste exercício. Grave de novo daqui a algumas semanas para comparar.</div>';
     if(h.length>1){
-      corpo=`<div class="linha">${sel('Antes',A)}${sel('Depois',B)}</div><div class="card topo"><span class="nota">${A.r.nota} → ${B.r.nota}</span><span class="m p">Nota geral</span></div>
+      corpo=`<div class="linha">${sel('Antes',A)}${sel('Depois',B)}</div><div class="card topo"><span class="nota">${A.r.nota} → ${B.r.nota}</span><span class="m p">Nota geral${Math.abs(A.r.nota-B.r.nota)<5?'<br>Diferença pequena: conta como igual':''}</span></div>
       ${A.r.confianca==='baixa'||B.r.confianca==='baixa'?'<div class="card alerta p">Uma das avaliações tem confiança baixa. Compare com cuidado.</div>':''}
       <div class="fotos">${[A,B].map((a,i)=>`<figure><img src="${a.fotos.pico}" alt="${i?'Depois':'Antes'}, no ponto final do movimento"><figcaption>${i?'Depois':'Antes'} · ${data(a.quando)}</figcaption></figure>`).join('')}</div>
       <h2>Ponto a ponto</h2><div class="card">${B.r.criterios.map(c=>{const o=A.r.criterios.find(x=>x.id===c.id),m=mudou(o,c);return `<div class="crit"><div class="cab"><b>${c.nome}</b><span class="sel ${m[1]}">${m[0]}</span></div><span class="m p">${o?val(o):'–'} → ${val(c)}${c.alvo?` · alvo: ${c.alvo}`:''}</span></div>`}).join('')}</div>
@@ -168,7 +180,7 @@ function telaResultado(a){
   <h2>Imagens</h2>${sessao?.id===a.id?`<div class="player"><video id="vd" src="${sessao.url}" poster="${a.fotos.inicio}" preload="auto" playsinline muted loop controls></video><canvas id="cv"></canvas></div><p class="m p">O vídeo só fica disponível agora: ele não é salvo.</p>`:''}
   <div class="fotos"><figure><img src="${a.fotos.inicio}" alt="Posição inicial"><figcaption>Início</figcaption></figure><figure><img src="${a.fotos.pico}" alt="Final do movimento"><figcaption>${desc?'Ponto mais baixo':'Final do movimento'}</figcaption></figure></div>
   <h2>Repetição por repetição</h2><div class="card"><table><thead><tr><th>Nº</th><th>${desc?'Descida':'Força'}</th><th>Pausa</th><th>${desc?'Subida':'Volta'}</th><th>Amplitude</th></tr></thead><tbody>${r.reps.map(x=>`<tr><td>${+x.n}</td><td>${num(desc?x.exc:x.conc,1)} s</td><td>${num(x.pausa,1)} s</td><td>${num(desc?x.conc:x.exc,1)} s</td><td>${num(x.amp)}°</td></tr>`).join('')}</tbody></table>
-  ${Number.isFinite(r.perdaVel)&&r.perdaVel>=10?`<p class="m p">A fase de força ficou ${r.perdaVel}% mais lenta no fim, sinal normal de cansaço.</p>`:''}</div>
+  ${Number.isFinite(r.perdaVel)&&r.perdaVel>=25?`<p class="m p">A fase de força ficou ${r.perdaVel}% mais lenta no fim, sinal normal de cansaço.</p>`:''}</div>
   <button class="larga" data-del="${a.id}">Apagar esta avaliação</button>`,'avaliar');
   const v=$('#vd');if(v){const c=$('#cv'),x=c.getContext('2d'),corpo=sessao.corpo;let vivo=true,tq=null,tocou=false;v.addEventListener('play',()=>{tocou=true}); // a capa já traz o esqueleto desenhado
     // No iPhone, currentTime pode ficar parado durante a reprodução: usa a hora do quadro que está mesmo na tela.
